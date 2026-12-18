@@ -9,6 +9,11 @@ export class Skyline{
     this.bytes=new Uint8Array(W*H*4)
     this.texture=new T.DataTexture(this.bytes,W,H)
     this.texture.needsUpdate=true
+    // Ground shading changes with the plan only. Store the falloff separately
+    // from the unfiltered height/colour atlas used for window reflections.
+    this.shade=new T.DataTexture(new Uint8Array(W*H),W,H,T.RedFormat)
+    this.shade.minFilter=this.shade.magFilter=T.LinearFilter
+    this.shade.needsUpdate=true
     this.key=null
   }
   sync(list){
@@ -17,19 +22,30 @@ export class Skyline{
     if(this.key===key)return false
     this.key=key
     this.bytes.fill(0)
+    this.shade.image.data.fill(0)
     for(const o of blocks)this.stamp(o)
+    this.shade.needsUpdate=true
     this.texture.needsUpdate=true
     return true
   }
   stamp(o){
     const a=Math.cos(o.yaw),b=Math.sin(o.yaw),h=height(o)
-    const r=Math.ceil(Math.hypot(o.w,o.d))+1,x0=Math.floor(W*.5+o.x*2),z0=Math.floor(H*.5+o.z*2)
+    const r=Math.ceil(Math.hypot(o.w,o.d))+7,x0=Math.floor(W*.5+o.x*2),z0=Math.floor(H*.5+o.z*2)
     const rgb=new T.Color(paint[o.color]||'#d7d5cc').convertLinearToSRGB().toArray().map(v=>Math.round(v*255))
     const w=o.w-.42,d=o.d-.42
+    const shade=this.shade.image.data,weight=.58+.42*Math.min(1,h/6)
     for(let z=Math.max(0,z0-r);z<Math.min(H,z0+r+1);z++){
       for(let x=Math.max(0,x0-r);x<Math.min(W,x0+r+1);x++){
         const dx=(x+.5-W*.5)*.5-o.x,dz=(z+.5-H*.5)*.5-o.z
-        const u=2*(dx*a-dz*b)/w,v=2*(dx*b+dz*a)/d
+        const X=dx*a-dz*b,Z=dx*b+dz*a
+        const edgeX=Math.max(0,Math.abs(X)-w*.5),edgeZ=Math.max(0,Math.abs(Z)-d*.5)
+        const dist2=edgeX*edgeX+edgeZ*edgeZ
+        if(dist2>=10.24)continue
+        const reach=1-Math.sqrt(dist2)/3.2,k=z*W+x
+        // A narrow band at the foundation and a broad penumbra. Opposite
+        // facades in a narrow alley both contribute. Clamp at 45% occlusion.
+        shade[k]=Math.min(115,shade[k]+Math.round(weight*reach*reach*(42+50*reach**5)))
+        const u=2*X/w,v=2*Z/d
         const radius=Math.max(Math.abs(u),Math.abs(v))
         if(radius>1)continue
         let top=h

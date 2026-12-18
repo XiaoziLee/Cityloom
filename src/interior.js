@@ -47,6 +47,7 @@ export function storefront(g,pt,width,bays,depth,tenant,tint){
       for(const y of [.211,.307,.401,.49])box(x,y,back+.019,pitch,.013,.058,wood)
     }
   }
+  const contents=g.i.length
   // A lit inner doorway draws the eye beyond the two displays.
   const far=back+.06
   box(0,.024,far,.61,.636,.051,tint)
@@ -67,12 +68,17 @@ export function storefront(g,pt,width,bays,depth,tenant,tint){
     for(let k=0;k<3;k++)box(x-side*.202,.244+k*.024,z,.137,.02,.12,spines[(k+3*tenant)%7])
   }
   for(const s of [-1,1])box(s*.26,.028,far+.049,.017,.595,.025,brass)
+  g.detail(contents,1)
   const front=-Math.min(.3,depth*.26)
   const display=(x,w,sign)=>{
+    const furniture=g.i.length
+    let ornaments
     if(tenant===0||tenant===3||tenant===4||tenant===2){
       box(x,.03,front,w*.93,.171,.27,wood)
       box(x,.188,front,w,.025,.296,'#dab996')
       box(x,.178,front+.146,w,.012,.012,cream,249)
+      g.detail(furniture,1)
+      ornaments=g.i.length
       if(tenant===3){
         for(const j of [-1,0,1])for(const row of [-1,1]){
           g.gem(...pt(x+j*w*.272,.247,front+row*.061),.078,.039,.05,'#c87b3b',248)
@@ -109,6 +115,8 @@ export function storefront(g,pt,width,bays,depth,tenant,tint){
         box(u,.133,front,.132,.026,.133,tone)
         box(u+s*.052,.145,front,.021,.137,.133,tone)
       }
+      g.detail(furniture,1)
+      ornaments=g.i.length
       for(const s of [-1,1])g.cyl(...pt(x+s*.132,.25,front),.028,.054,cream,8,.032,248)
     }
     const shade=tenant===0||tenant===5?'#446355':brass
@@ -118,6 +126,7 @@ export function storefront(g,pt,width,bays,depth,tenant,tint){
       g.cyl(...pt(u,.524,z),.082,.062,shade,9,.032,248)
       g.cyl(...pt(u,.517,z),.068,.011,cream,9,.072,249)
     }
+    g.detail(ornaments)
   }
   for(const sign of [-1,1]){
     const usable=span-.657

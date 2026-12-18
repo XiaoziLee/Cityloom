@@ -9,6 +9,9 @@ function facade(g,rng,x,y,z,w,d,n,col,style,ground,offset=0,density=100){
   const H=n*F, baseGlass=glass?mix('#377994',col,.16):'#325872'
   const depth=ground&&w>2&&d>1.25?Math.min(1.42,d*.69):0
   const wall=glass?shade(baseGlass,.7):col
+  // The recess stops at a solid back wall. Only that solid volume can
+  // occlude neighbouring lots, never the glass, canopy or tower setback.
+  if(ground)g.core={x,z:z-depth*.5,w,d:d-depth,top:y+H}
   if(depth){
     g.box(x,y,z-depth*.5,w,F,d-depth,wall,0,glass?0:14,.68)
     if(H>F)g.box(x,y+F,z,w,H-F,d,wall,0,glass?0:14,.68)
@@ -37,11 +40,13 @@ function facade(g,rng,x,y,z,w,d,n,col,style,ground,offset=0,density=100){
         if(!glass&&!shop){
           panel(u,sill-.045,.012,wd+.1,hi+.1,mix(col,metal,.52))
           if(!balcony){
+            const sides=g.i.length
             const l=u-wd*.5-.032,r=u+wd*.5+.032
             const top=sill+.006
             g.face(pt(l,top,.106),pt(r,top,.106),pt(r,top,.008),pt(l,top,.008),cream)
             panel(u,sill-.036,.106,wd+.064,.042,trim)
             for(const t of [l,r])g.face(pt(t,top-.042,.008),pt(t,top-.042,.106),pt(t,top,.106),pt(t,top,.008),trim)
+            g.detail(sides,1)
           }
         }
         const tint=(j+offset)/24*.25+rng()*.205+(glass?.03:0)
@@ -54,17 +59,24 @@ function facade(g,rng,x,y,z,w,d,n,col,style,ground,offset=0,density=100){
         const suiteTone=((j*13+Math.floor(i/3)*7+parity*3+face)%17)*.02
         if(!(shop&&face===0&&depth)){
           panel(u,sill,.031,wd,hi,pane,32+suite+(lit?64:0)+suiteTone,glass?.58:.45)
-          if(!glass||shop)panel(u,sill,.035,.034,hi,shade(trim,.75))
+          if(!glass||shop){
+            const bar=g.i.length
+            panel(u,sill,.035,.034,hi,shade(trim,.75))
+            g.detail(bar,1)
+          }
         }
         if(!glass&&!shop&&!balcony&&rng()<.24)panel(u,sill+hi*.65,.036,wd,.35*hi,'#dfd5c5')
         if(balcony){
           const half=bw*.459,cap=h+.398
           strip(u,h+.064,.177,bw,.064,.382,trim)
+          const bars=g.i.length
           strip(u,h+.054,.165,bw*.94,.018,.368,shade(col,.56))
           panel(u,h+.147,.343,half*2,.021,metal,23)
           const rails=Math.max(4,Math.round(half*2/.111))
           for(let k=1;k<rails;k++)panel(u+half*(2*k/rails-1),h+.159,.343,.014,.219,metal,23)
+          g.detail(bars)
           strip(u,cap-.025,.343,bw*.951,.026,.038,metal,23)
+          const sides=g.i.length
           for(let sign of [-1,1]){
             const x=u+half*sign
             for(let v of [.089,.18,.271])
@@ -73,6 +85,8 @@ function facade(g,rng,x,y,z,w,d,n,col,style,ground,offset=0,density=100){
             strip(x,cap-.025,.184,.027,.026,.336,metal,23)
             strip(x,h+.128,.343,.028,.258,.03,metal,23)
           }
+          g.detail(sides,1)
+          const decor=g.i.length
           panel(u,h+.132,.346,.019,.249,metal,23)
           if(rng()>.62||(j+parity*2)%4===1){
             const l=u+((j+i)%2?1:-1)*half*.53
@@ -84,6 +98,7 @@ function facade(g,rng,x,y,z,w,d,n,col,style,ground,offset=0,density=100){
               g.face([x0-dx,y0,z0-dz],[x0+dx,y0,z0+dz],[x0+dx,y0+.259,z0+dz],[x0-dx,y0+.259,z0-dz],0xffffff,-39-(j+i)%2,.6)
             }
           }
+          g.detail(decor,1)
         } else if(awning){
           const hue=shopTint
           const band=bw/5
@@ -91,13 +106,17 @@ function facade(g,rng,x,y,z,w,d,n,col,style,ground,offset=0,density=100){
             const l=u+(j-.5)*band,r=l+band,t=(j%2&&store)?cream:hue
             g.face(pt(l,.58,.412),pt(r,.58,.412),pt(r,.763,.053),pt(l,.763,.053),t,29)
             panel(u+j*band,.524,.413,band,.058,t,29)
+            const seam=g.i.length
             const hem=k=>pt(l+band*k,.524-.028*Math.sin(k*PI),.413)
             for(let k=0;k<3;k++)g.tri(pt((l+r)*.5,.526,.413),hem(k/3),hem((k+1)/3),t,29)
+            g.detail(seam)
           }
           if(face===0||store&&i%2===0){
+            const brace=g.i.length
             const v=u-band*2.39
             g.beam(pt(v,.448,.042),pt(v,.578,.405),.014,metal,23)
             g.beam(pt(v,.445,.051),pt(v,.712,.051),.021,metal,23)
+            g.detail(brace,1)
           }
           if(face===0&&depth)panel(u,.034,.047,wd,.047,metal)
           else{
@@ -144,6 +163,7 @@ function facade(g,rng,x,y,z,w,d,n,col,style,ground,offset=0,density=100){
       strip(0,.77,.34,1.46,.09,.8,trim)
       strip(0,.631,.728,1.37,.215,.042,shopTint)
       panel(0,.633,.754,1.36,.209,cream,56+tenancy)
+      const landing=g.i.length
       for(let s of [-1,1]){
         strip(s*.059,.213,.32,.014,.191,.019,cream,23)
         for(const h of [.22,.39])strip(s*.059,h,.293,.014,.013,.049,metal,23)
@@ -174,6 +194,7 @@ function facade(g,rng,x,y,z,w,d,n,col,style,ground,offset=0,density=100){
           for(const h of [.084,.453])g.beam(leg(1,k,h),leg(-1,k,h),.018,'#b78052',20)
         }
       }
+      g.detail(landing,1)
       if(store&&n>1){
         const h=Math.min(1.3,H-.99)
         const u=W*.422
@@ -192,7 +213,7 @@ function facade(g,rng,x,y,z,w,d,n,col,style,ground,offset=0,density=100){
 function terrace(g,rng,x,y,z,w,d,roof,wall){
   const e=Math.min(w,d)
   g.box(x,y,z,w+.18,.092,d+.18,trim,0,5)
-  g.box(x,y+.09,z,w-.12,.046,d-.12,shade(wall,.52))
+  g.box(x,y+.09,z,w-.12,.046,d-.12,shade(wall,.52),0,-9)
   for(let s of [-1,1]){
     g.box(x+s*w/2,y+.08,z,.09,.15,d,trim)
     g.box(x,y+.08,z+s*d/2,w+.08,.15,.095,trim)
@@ -217,7 +238,7 @@ function terrace(g,rng,x,y,z,w,d,roof,wall){
     return
   }
   if(roof==='garden'){
-    g.box(x,y,z,w-.32,.05,d-.32,'#9fbd66')
+    g.box(x,y,z,w-.32,.05,d-.32,'#9fbd66',0,-2)
     if(e<2.1){
       canopy(g,x,y+.05,z,'tree',rng,.32)
       return

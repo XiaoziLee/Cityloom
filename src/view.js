@@ -1,4 +1,6 @@
-import {mobileResolution} from './mobile.js'
+import {staticView} from './detail.js'
+import {waterVisibility} from './bay.js'
+import {mobileResolution,qualityNames,qualitySetting,qualityKey} from './mobile.js'
 import {trafficView} from './traffic-view.js'
 import {streetSun} from './street-sun.js'
 import {paving} from './paving.js'
@@ -32,6 +34,7 @@ export function model(o,mat){
   let g=new Geo()
   if(isBlock(o)){building(g,o);root.userData.footprint={w:o.w,d:o.d}}
   else prop(g,o,root,mat)
+  if(g.core)root.userData.core=g.core
   root.add(g.mesh(mat))
   if(g.glass){
     const pane=g.glass.mesh(mat?.userData?.storeGlass||mat,false)
@@ -45,12 +48,13 @@ export class World{
     const phone=window.matchMedia('(pointer:coarse)').matches
     this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'})
     const r=this.renderer
-    if(!phone)r.setPixelRatio(Math.min(devicePixelRatio,1.8))
+    this.quality=qualitySetting()
     r.shadowMap.enabled=true
     r.shadowMap.type=T.PCFShadowMap
     r.shadowMap.autoUpdate=false
     this.phone=phone
     this.scene=new T.Scene()
+    this.staticView=staticView(this)
     this.scene.fog=new T.FogExp2(0xd3edf1,.0034)
     this.cam=new T.PerspectiveCamera(35,1,.2,650)
     this.perspective=this.cam
@@ -79,6 +83,9 @@ export class World{
     this.guides.visible=false
     this.scene.add(this.guides)
     this.reflect=reflection(r,this.scene,this.cam,this.sea,this.sky,phone)
+    this.waterVisible=waterVisibility(r,this.sea)
+    this.lastPose=new T.Matrix4()
+    this.lastMirror=-Infinity
     this.ray=new T.Raycaster()
     this.home();this.lighting(0);this.resize()
     this.frame=0
@@ -95,6 +102,7 @@ export class World{
     const [,sky,sun,intensity,l1,l2,skyI,windows,dir]=mood[idx]
     this.mood=idx
     haze.value.set(sky);this.scene.fog.color.copy(haze.value)
+    this.scene.fog.density=[.00235,.0027,.00305][idx]
     this.sun.color.set(sun);this.sun.intensity=intensity
     this.hemi.color.set(l1);this.hemi.groundColor.set(l2);this.hemi.intensity=skyI
     lights.value=windows
@@ -113,12 +121,22 @@ export class World{
     this.renderer.shadowMap.needsUpdate=true
     this.dirty=true
   }
-  resize(){
-    if(this.phone){
-      this.resolution=mobileResolution(devicePixelRatio,innerWidth,innerHeight)
-      this.renderer.setPixelRatio(this.resolution.scale())
+  setQuality(mode){
+    if(!Object.hasOwn(qualityNames,mode)||mode===this.quality)return
+    this.quality=mode
+    try{localStorage.setItem(qualityKey,mode)}catch{}
+    this.resizeBuffer()
+    this.refreshMirror=true
+  }
+  resizeBuffer(){
+    const prev=this.resolution
+    if(!prev||prev.width!==innerWidth||prev.height!==innerHeight||prev.dpr!==devicePixelRatio||prev.mode!==this.quality){
+      this.resolution=mobileResolution(devicePixelRatio,innerWidth,innerHeight,this.quality,this.phone)
     }
-    this.renderer.setSize(innerWidth,innerHeight,false)
+    this.renderer.setDrawingBufferSize(innerWidth,innerHeight,this.resolution.scale())
+  }
+  resize(){
+    this.resizeBuffer()
     this.cam.aspect=innerWidth/innerHeight;this.cam.updateProjectionMatrix()
     this.camera()
   }
@@ -218,6 +236,7 @@ export class World{
     }
     for(let [id,m] of prev)if(next.get(id)!==m)remove(m)
     this.objects=next
+    this.staticView.sync(next)
     if(newRoads){
       if(this.headlamps){this.headlamps.material.dispose();remove(this.headlamps)}
       if(this.streetShade){this.streetShade.material.dispose();remove(this.streetShade)}
@@ -323,6 +342,22 @@ export class World{
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
     this.newBuildings=lots.map((o,i)=>({mesh:this.objects.get(o.id),start:t+.064*i}))
   }
+  updateReflection(force){
+    const moved=!this.lastPose.equals(this.cam.matrixWorld)
+    const changed=this.dirty||moved
+    this.lastPose.copy(this.cam.matrixWorld)
+    if(changed)this.refreshMirror=true
+    const reflecting=this.sea.material.uniforms.reflecting
+    const water=this.waterVisible(changed||this.frame%32===0)
+    const fine=this.quality==='fine'
+    const interval=this.phone?(fine?4:9):(fine?2:3)
+    const age=this.frame-this.lastMirror
+    if(this.flat||(!force&&(!water||this.quality==='speed'))){
+      reflecting.value=0
+      return false
+    }
+    return force||!reflecting.value||this.refreshMirror&&(!moved||age>=interval)||age>=(fine?18:36)
+  }
   draw(t,force=false){
     if(this.newBuildings?.length){
       let done=true
@@ -336,7 +371,7 @@ export class World{
     }
     this.glow.visible=this.mood!==0
     clock.value=t
-    if(this.phone&&!force&&!document.hidden){
+    if(!force&&!document.hidden){
       const scale=this.resolution.sample(performance.now())
       if(scale!==this.renderer.getPixelRatio())this.renderer.setPixelRatio(scale)
     }
@@ -346,7 +381,8 @@ export class World{
       if(!this.trafficView)obj.userData.detail?.(this.cam,height)
     }
     this.nightField.update(this.cam,t,lights.value,this.trafficView?.cabs?.riding.value)
-    this.trafficView?.update(this.cam,height)
+    const redrawWater=this.updateReflection(force)
+    this.trafficView?.update(this.cam,height,redrawWater)
     this.streetSun?.render(this.renderer,this.cam,this.target,this.mat.userData.sun.value,lights.value)
     this.streetShade?.userData.tick()
     for(let boat of this.boats)boat.userData.tick(t)
@@ -354,16 +390,14 @@ export class World{
       this.headlamps.visible=this.mood!==0
       if(this.headlamps.visible)this.headlamps.userData.tick()
     }
-    if(this.dirty)this.refreshMirror=true
-    const update=this.refreshMirror&&(!this.dirty||this.frame%(this.phone?7:3)===0)
-    if(this.flat)this.sea.material.uniforms.reflecting.value=0
-    else if(force||(!this.phone||this.mood!==0)&&(update||this.frame%24===0)){
+    if(redrawWater){
       this.refreshMirror=false
+      this.lastMirror=this.frame
+      const badge=this.badge.visible
       this.badge.visible=false
-      this.reflect(this.target)
-      this.badge.visible=true
+      this.reflect(this.quality==='fine')
+      this.badge.visible=badge
     }
-    if(this.phone&&this.mood===0&&!force)this.sea.material.uniforms.reflecting.value=0
     this.dirty=false
     this.renderer.render(this.scene,this.cam)
     this.frame++

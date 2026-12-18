@@ -104,19 +104,68 @@ export class Geo {
   }
   glow(x,y,z,r=1,t=1,tx=0,tz=0){this.lights.push([x,y,z,r,t,tx,tz])}
   emit(kind,x,y,z,tx,tz,width=0,phase=0){this.emitters.push({kind,x,y,z,tx,tz,width,phase})}
-  geometry(){
+  // Retain the original vertices and their IDs (crossing displays update
+  // them in place). Only the order of the index buffer changes at upload.
+  detail(start,level=2){
+    if(start===this.i.length)return
+    this.extras??=[]
+    this.extras.push({start,end:this.i.length,level})
+  }
+  geometry(compact=false,groupDetails=compact){
     let g=new T.BufferGeometry()
     const attr=(name,data,n=3)=>g.setAttribute(name,new T.Float32BufferAttribute(data,n))
-    attr('position',this.p);attr('normal',this.n);attr('color',this.col);attr('kind',this.f,1);attr('uv',this.uv,2)
-    g.setIndex(this.i)
+    attr('position',this.p);attr('kind',this.f,1)
+    if(compact){
+      // Vertex colours are linear and can exceed one. Keep the high end and
+      // the subtle dark tones with half floats. Positions and roles stay f32.
+      const normals=new Int16Array(this.n.length)
+      for(let i=0;i<normals.length;i++)normals[i]=Math.round(this.n[i]*32767)
+      g.setAttribute('normal',new T.BufferAttribute(normals,3,true))
+      const half=(name,src,size)=>{
+        const data=new T.Float16BufferAttribute(src.length,size)
+        const write=T.DataUtils.toHalfFloat
+        for(let i=0;i<src.length;i++)data.array[i]=write(src[i])
+        g.setAttribute(name,data)
+      }
+      half('color',this.col,3)
+      if(this.uv.every(v=>v>=0&&v<=1))half('uv',this.uv,2)
+      else attr('uv',this.uv,2)
+    }else{
+      attr('normal',this.n);attr('color',this.col);attr('uv',this.uv,2)
+    }
+    if(this.extras&&groupDetails){
+      // All levels are prefixes. Near detail is always the full mesh.
+      const counts=[this.i.length,0,0]
+      for(const {start,end,level} of this.extras){
+        counts[0]-=end-start;counts[level]+=end-start
+      }
+      const ids=this.p.length/3>=65535?new Uint32Array(this.i.length):new Uint16Array(this.i.length)
+      const cursor=[0,counts[0],counts[0]+counts[1]]
+      let i=0
+      for(const {start,end,level} of this.extras){
+        if(start<i)throw new Error('overlapping detail ranges')
+        while(i<start)ids[cursor[0]++]=this.i[i++]
+        while(i<end)ids[cursor[level]++]=this.i[i++]
+      }
+      while(i<this.i.length)ids[cursor[0]++]=this.i[i++]
+      g.setIndex(new T.BufferAttribute(ids,1))
+      g.userData.ends=cursor
+    }else g.setIndex(this.i)
     g.computeBoundingSphere()
     return g
   }
   mesh(mat,cast=true){
-    let m=new T.Mesh(this.geometry(),mat)
+    let m=new T.Mesh(this.geometry(true),mat)
     if(this.leaves&&mat?.userData?.depth)m.customDepthMaterial=mat.userData.depth
     m.userData.emitters=this.emitters;m.userData.lights=this.lights;m.castShadow=cast;m.receiveShadow=true;return m
   }
+}
+// Upload only the packed prefix used in this frame. A culled mesh may
+// retain a previous dirty range until it reaches the renderer again.
+export function uploadInstances(attribute,count){
+  attribute.clearUpdateRanges()
+  attribute.addUpdateRange(0,count*attribute.itemSize)
+  attribute.needsUpdate=true
 }
 export function remove(obj){
   obj.removeFromParent()
@@ -179,10 +228,12 @@ export function canopy(g,x,y,z,type,rng,s=1,wild=false){
       const fork=[x+Math.sin(phase)*.043*s,y+.84*h,z+Math.cos(phase)*.043*s]
       g.tube([x,y,z],fork,.064*s,bark,8,-8,.044*s)
       g.tube(fork,[x,y+crown+.24*ry,z],.046*s,bark,6,-8,.017*s)
+      const roots=g.i.length
       if(s>.59)for(let k=0;k<4;k++){
         const a=phase+k*1.57
         g.tube([x,y+.15*h,z],[x+.111*s*Math.sin(a),y+.007,z+.111*s*Math.cos(a)],.036*s,bark,4,-8,.013*s)
       }
+      g.detail(roots)
       const count=spreading?7:6
       for(let j=0;j<count;j++){
         const a=j*2.4+phase+(seed()-.5)*.47,dx=Math.sin(a)*wide,dz=Math.cos(a)*wide
@@ -191,17 +242,23 @@ export function canopy(g,x,y,z,type,rng,s=1,wild=false){
         const mid=[x+dx*r*.47,y+lift*.77,z+dz*r*.47]
         const tip=[x+dx*r,y+lift,z+dz*r]
         const lateral=[tip[0]*.77+x*.23-.24*dz,tip[1]+.15*ry,tip[2]*.77+z*.23+.24*dx]
+        const stems=g.i.length
         g.tube(fork,mid,.031*s,bark,5,-8,.022*s)
+        g.detail(stems,1)
+        const twigs=g.i.length
         g.tube(mid,tip,.022*s,bark,4,-8,.008*s)
         g.tube(mid,lateral,.017*s,bark,4,-8,.006*s)
+        g.detail(twigs)
         const warmth=seed(),color=bloom?tone:mix(tone,'#b5c863',.15*warmth)
         for(let k=0;k<6;k++){
           const p=k<2?lateral:tip
           const elevation=(seed()-.5)*1.83,b=a+k*1.97
           const extent=(.463+seed()*.215)*wide
           const hue=shade(color,(.597+level*.53+.412*seed())*(k===5?1.36:1))
+          const leaves=g.i.length
           shoot(b,elevation,p[0]+.09*wide*Math.sin(b),p[1]+(.04+.29*seed())*ry,p[2]+.09*wide*Math.cos(b),
             extent,extent*(.97+.32*seed()),hue)
+          if(k===2||k===3||k===4)g.detail(leaves,1)
         }
       }
       for(let k=0;k<9;k++){

@@ -49,15 +49,20 @@ export function createStreets(list,mat,preview=false,previous=null){
           const edge=l+sign*.071,c=i%3?'#c1baac':'#adaeaa'
           const outer=w-sign*.136
           // A continuous top, bevel on the lot side and a curb ramp at each end.
+          // Use distance along the bend and distance from the pavement
+          // edge as texture coordinates. Keep joints continuous across spans.
           const slope=(u,v,h0,h1,h2,h3,color,role)=>{
             const quad=[pos(a,u,h0),pos(b,u,h1),pos(b,v,h2),pos(a,v,h3)]
+            const x=sign*(u-l),y=sign*(v-l)
+            const uv=sign<0?[a,y,b,y,b,x,a,x]:[a,x,b,x,b,y,a,y]
             if(sign<0)quad.reverse()
-            g.face(...quad,color,role)
+            g.face(...quad,color,role+.25,1,uv)
           }
           slope(l,edge,ha+.002,hb+.002,hb,ha,c,24)
           slope(edge,outer,ha,hb,hb,ha,walk,13)
           slope(outer,w,ha,hb,.116,.116,walk,13)
-          g.face(pos(a,l,.116),pos(b,l,.116),pos(b,l,hb+.002),pos(a,l,ha+.002),'#818789',24)
+          g.face(pos(a,l,.116),pos(b,l,.116),pos(b,l,hb+.002),pos(a,l,ha+.002),'#818789',24.25,.72,
+            [a,-.05,b,-.05,b,0,a,0])
           if(!narrow&&!bridge(s)&&!busy(s,2.2)&&i%21===5){
             const d=l-sign*.154
             band(s-.152,s+.152,d-.079,d+.079,.147,'#f3f2ec',149)
@@ -126,12 +131,14 @@ export function createStreets(list,mat,preview=false,previous=null){
           lamp(g,q.x,top,q.z,Math.atan2(-p.tz*sign,p.tx*sign),1.04)
         }else{
           g.cyl(q.x,top+.002,q.z,.167,.017,'#75634d',8)
+          const grating=g.i.length
           g.ring(q.x,top+.021,q.z,.169,.098,'#445057',12,23)
           for(let j=0;j<8;j++){
             const a=j*PI*.25
             const point=(r,da)=>[q.x+r*Math.cos(a+da),top+.023,q.z+r*Math.sin(a+da)]
             g.face(point(.101,-.11),point(.16,-.08),point(.16,.08),point(.101,.11),'#222a31')
           }
+          g.detail(grating,1)
           canopy(g,q.x,top+.012,q.z,'tree',rng,main?.94:.73)
         }
       }

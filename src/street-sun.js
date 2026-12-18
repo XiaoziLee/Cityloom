@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {uploadInstances} from './geo.js'
 import {deformActor} from './actor.js'
 
 // Buildings use a cached sun map. Only the actors around the current camera
@@ -134,8 +135,9 @@ export function streetSun(objects,uniforms,time,phone=false){
       }
       mesh.count=n;mesh.visible=n>0;count+=n
       if(!n)continue
-      mesh.instanceMatrix.needsUpdate=true
-      for(const attr of [dst.actorId,...attrs.map(k=>dst[k])])attr.needsUpdate=true
+      uploadInstances(mesh.instanceMatrix,n)
+      uploadInstances(dst.actorId,n)
+      for(const key of attrs)uploadInstances(dst[key],n)
     }
     if(count)trafficGain.value=.94*(1-T.MathUtils.smoothstep(distance,29,57))
   }

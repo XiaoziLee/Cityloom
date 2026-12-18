@@ -45,7 +45,7 @@ export function ground(mat){
   }
   const sectors=new Map(),coast=g.i.length
   hills(g)
-  const base=g.geometry(),root=new T.Group()
+  const base=g.geometry(true),root=new T.Group()
   for(let i=0;i<g.i.length;i+=3){
     const j=g.i[i],x=g.p[j*3],z=g.p[j*3+2]
     const key=i>=coast?('hill'+Math.floor(Math.atan2(z,x)*2)):
@@ -88,11 +88,21 @@ export function reflection(renderer,scene,cam,sea,sky,phone=false) {
   const u=sea.material.uniforms
   const plane=new T.Plane(new T.Vector3(0,1,0),-WATER)
   const clip=new T.Vector4(),q=new T.Vector4()
-  return function(targetPoint){
+  const direction=new T.Vector3(),p=new T.Plane()
+  return function(fine){
+    const long=phone?(fine?576:384):(fine?1080:720)
+    // Match portrait and landscape orientation without reallocating during
+    // small viewport changes such as a mobile browser toolbar sliding away.
+    const short=long*2/3
+    target.setSize(cam.aspect<1?short:long,cam.aspect<1?long:short)
     eye.position.copy(cam.position);eye.position.y=2*WATER-eye.position.y
-    eye.up.set(0,-1,0);eye.lookAt(targetPoint.x,2*WATER-targetPoint.y,targetPoint.z)
+    // A passenger may be looking out the side window or around a bend.
+    // Reflect the live camera basis, including pitch and roll.
+    cam.getWorldDirection(direction);direction.y*=-1
+    eye.up.setFromMatrixColumn(cam.matrixWorld,1);eye.up.y*=-1
+    eye.lookAt(direction.add(eye.position))
     eye.updateMatrixWorld();eye.projectionMatrix.copy(cam.projectionMatrix)
-    const p=plane.clone().applyMatrix4(eye.matrixWorldInverse)
+    p.copy(plane).applyMatrix4(eye.matrixWorldInverse)
     clip.set(p.normal.x,p.normal.y,p.normal.z,p.constant)
     const a=eye.projectionMatrix.elements
     q.set((Math.sign(clip.x)+a[8])/a[0],(Math.sign(clip.y)+a[9])/a[5],-1,(1+a[10])/a[14])
@@ -163,7 +173,8 @@ function meadow(g,rng,plot){
 // Keep immutable vertex buffers. Only a changed footprint is tested again.
 // A draw range over the filtered index buffer restores the same meadow on undo.
 function vegetation(g,plots,mat){
-  const forest=new T.Group(),base=g.geometry(),parts=new Map()
+  const forest=new T.Group(),base=g.geometry(true,false),parts=new Map()
+  // Plot offsets are in construction order, before detail grouping.
   const indices=base.index.array,cache=new Map()
   plots.forEach(({x,z,offset,count},i)=>{
     const key=Math.floor(x/38)+','+Math.floor(z/38)

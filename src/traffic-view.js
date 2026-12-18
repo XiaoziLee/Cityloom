@@ -1,7 +1,7 @@
 import {cabBatches} from './cabs.js'
 import * as T from 'three'
 import {WATER} from './bay.js'
-import {remove} from './geo.js'
+import {remove,uploadInstances} from './geo.js'
 
 // The solver owns a fixed row for every actor, even after a car turns onto
 // another road. The two draw lists below only contain actors in the view.
@@ -60,7 +60,7 @@ export function trafficView(objects,mat){
   const copy=(target,source,i,j,n)=>{
     for(let k=0;k<n;k++)target.array[j*n+k]=source.array[i*n+k]
   }
-  function update(camera,px){
+  function update(camera,px,mirror=true){
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const ortho=camera.isOrthographicCamera,scale=px*.5*camera.projectionMatrix.elements[5]
     cabs?.begin()
@@ -78,7 +78,7 @@ export function trafficView(objects,mat){
           const inView=frustum.intersectsSphere(bounds)
           if(!inView){
             bounds.center.y=2*WATER-y
-            if(ortho||!frustum.intersectsSphere(bounds))continue
+            if(!mirror||ortho||!frustum.intersectsSphere(bounds))continue
             bounds.center.y=y
           }
           const size=ortho?scale:scale/Math.max(.1,bounds.center.distanceTo(camera.position))
@@ -95,12 +95,12 @@ export function trafficView(objects,mat){
       for(const m of meshes){
         m.visible=m.count>0
         if(!m.count)continue
-        m.instanceMatrix.needsUpdate=true
-        if(m.instanceColor)m.instanceColor.needsUpdate=true
+        uploadInstances(m.instanceMatrix,m.count)
+        if(m.instanceColor)uploadInstances(m.instanceColor,m.count)
         const a=m.geometry.attributes
-        a.braking.needsUpdate=true
-        if(cabs&&style>=0&&m===meshes[0])a.gait.needsUpdate=true
-        for(const key of channels)a[key].needsUpdate=true
+        uploadInstances(a.braking,m.count)
+        if(cabs&&style>=0&&m===meshes[0])uploadInstances(a.gait,m.count)
+        for(const key of channels)uploadInstances(a[key],m.count)
       }
     }
     cabs?.finish()

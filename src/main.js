@@ -432,7 +432,24 @@ document.addEventListener('pointerdown',e=>{
   if(!$('toast').hidden)say('')
   if(!e.target.closest('#plans,#fileMenu'))menu(false)
 },true)
-$('fileMenu').addEventListener('click',e=>{if(e.target.closest('button'))menu(false)})
+function showQuality(){
+  for(const button of document.querySelectorAll('[data-quality]')){
+    button.setAttribute('aria-pressed',String(w.quality===button.dataset.quality))
+  }
+  $('qualityInfo').textContent={
+    speed:'降低绘制负担，适合大城市',
+    auto:'根据流畅度自动调节清晰度',
+    fine:'优先保留细节和水面倒影'
+  }[w.quality]
+}
+showQuality()
+$('fileMenu').addEventListener('click',e=>{
+  const button=e.target.closest('button')
+  if(button?.dataset.quality){
+    w.setQuality(button.dataset.quality)
+    showQuality();dirty()
+  }else if(button)menu(false)
+})
 function fitScene(){
   planView(false)
   w.home(!db.list.length)

@@ -94,10 +94,12 @@ export function bay(haze,lights,time,{noise,sun}){
       vec3 sky=mix(mist,vec3(.182,.41,.582),smoothstep(.0,.7,R.y));
       sky=mix(sky,vec3(.028,.041,.116),dusk);
       vec2 pos=clip.xy/max(.001,clip.w)*.5+.5+slope*vec2(.092,.224);
-      if(reflecting>.5&&all(greaterThan(pos,vec2(.001)))&&all(lessThan(pos,vec2(.999)))){
+      if(reflecting>.5&&clip.w>.001&&all(greaterThan(pos,vec2(.001)))&&all(lessThan(pos,vec2(.999)))){
+        vec2 edge=min(pos,1.-pos);
+        float fade=smoothstep(.001,.043,min(edge.x,edge.y));
         vec3 scene=texture2D(mirror,pos).rgb;
-        sky=mix(sky,scene,.94);
-        fresnel=min(.87,fresnel+.167);
+        sky=mix(sky,scene,.94*fade);
+        fresnel=min(.87,fresnel+.167*fade);
       }
       float spark=clamp(dot(R,sun),0.,1.);
       vec3 c=mix(deep,sky,fresnel);
@@ -112,6 +114,7 @@ export function bay(haze,lights,time,{noise,sun}){
   })
   const sea=new T.Mesh(new T.PlaneGeometry(860,860),m)
   sea.rotation.x=-PI/2;sea.position.y=WATER
+  sea.renderOrder=19 // opaque city first, then water, then the sky
   return sea
 }
 
@@ -152,4 +155,42 @@ export function ferry(mat,i,water){
     water.material.uniforms.ferries.value[i].set(x,z(x),Math.cos(theta)*dir,Math.sin(theta)*dir)
   }
   return ship
+}
+
+// Reuse the water draw as the visibility test. Never wait for the GPU or
+// read back the framebuffer. Reflections fall back to normal scheduling
+// when a context doesn't expose queries.
+export function waterVisibility(renderer,sea){
+  const gl=renderer.getContext()
+  if(!gl.createQuery)return ()=>true
+  const target=gl.ANY_SAMPLES_PASSED
+  let query,active=false,pending=false,visible=true,request=true
+  function reset(){
+    query=null
+    active=pending=false
+    visible=request=true
+  }
+  renderer.domElement.addEventListener('webglcontextrestored',reset)
+  sea.onBeforeRender=()=>{
+    if(!request||pending)return
+    query??=gl.createQuery()
+    if(!query)return
+    gl.beginQuery(target,query)
+    request=false
+    active=true
+  }
+  sea.onAfterRender=()=>{
+    if(!active)return
+    gl.endQuery(target)
+    active=false
+    pending=true
+  }
+  return function check(changed){
+    if(pending&&gl.getQueryParameter(query,gl.QUERY_RESULT_AVAILABLE)){
+      visible=Boolean(gl.getQueryParameter(query,gl.QUERY_RESULT))
+      pending=false
+    }
+    if(changed)request=true
+    return visible
+  }
 }

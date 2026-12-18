@@ -1,6 +1,6 @@
 {
   "name": "cityloom",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "description": "城屿 · 一座可以亲手塑形的滨海城市",
@@ -14,6 +14,7 @@
     "check": "npm run test && npm run build && node test/play.mjs && node test/editing.mjs && node test/ride.mjs",
     "check:traffic": "node test/traffic-check.mjs",
     "check:city": "npm run build && node test/yunjin.mjs",
+    "check:quality": "npm run build && node test/quality.mjs",
     "profile": "node test/profile.mjs"
   },
   "dependencies": {

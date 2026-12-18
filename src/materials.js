@@ -82,7 +82,7 @@ const atlas=`
 const functions=`
   uniform float night;
   uniform vec3 sunRay;
-  uniform sampler2D noiseMap,roofMap,details;
+  uniform sampler2D noiseMap,roofMap,groundShade,details;
   ${cabinSky}
   ${lenses}
   float strokeDist(vec2 p,vec2 a,vec2 b){
@@ -129,16 +129,9 @@ const functions=`
   vec4 roofAt(vec2 p){
     return textureLod(roofMap,p/vec2(256.,224.)+.5,0.);
   }
-  float occupied(vec2 p,float y){
-    return smoothstep(.04,3.75,roofAt(p).a*51.-y);
-  }
-  // Broad skylight occlusion on sidewalks and wet edges. Sample at two
-  // distances so an alley and the middle of a plaza have different values.
   float shadeAt(vec3 p){
-    vec2 a=vec2(.9,0.),b=vec2(2.5,2.5);
-    float first=occupied(p.xz+a.xy,p.y)+occupied(p.xz-a.xy,p.y)+occupied(p.xz+a.yx,p.y)+occupied(p.xz-a.yx,p.y);
-    float second=occupied(p.xz+b.xy,p.y)+occupied(p.xz-b.xy,p.y)+occupied(p.xz+vec2(b.x,-b.y),p.y)+occupied(p.xz+vec2(-b.x,b.y),p.y);
-    return max(.55,1.-first*.084-second*.033);
+    float dim=texture2D(groundShade,p.xz/vec2(256.,224.)+.5).r;
+    return 1.-dim*(1.-smoothstep(.25,2.7,p.y));
   }
   vec3 reflectedCity(vec3 P,vec3 R,vec3 N){
     float horizon=smoothstep(-.12,.65,R.y);
@@ -219,8 +212,14 @@ const functions=`
     if(farRoom<1.)room=mix(roomInterior(idx,panelUV,ray,retail,office),room,farRoom);
     vec3 env=reflectedCity(localPos,reflect(-V,N),N);
     float fresnel=.09+.73*pow(1.-facing,3.);
-    float rim=min(min(panelUV.x,1.-panelUV.x),min(panelUV.y,1.-panelUV.y));
-    float edge=.64+.36*smoothstep(.008,.055,rim);
+    // Integrate the two edges of a frame over the pixel footprint. A pane
+    // smaller than a pixel should retain a steady average border.
+    vec2 footprint=max(fwidth(panelUV),vec2(.001));
+    vec2 margin=min(panelUV,1.-panelUV);
+    vec2 coverage=clamp((margin-.031)/max(footprint,vec2(.045))+.5,0.,1.);
+    coverage=mix(coverage,vec2(.938),smoothstep(vec2(.22),vec2(.93),footprint));
+    float centre=coverage.x*coverage.y;
+    float edge=.64+.36*centre;
     float visibility=retail?.85:(office?.105:.41);
     vec3 reflection=env*mix(vec3(.38,.62,.73),vec3(.45,.69,.81),smoothstep(.1,12.,localPos.y));
     float heightSky=smoothstep(1.,17.,localPos.y);
@@ -233,7 +232,12 @@ const functions=`
     inside+=room*bulb*power*(night+.085)*lit;
     vec3 result=mix(paneColor+inside,reflection+litBase*.19,fresnel);
     result*=edge;
-    if(curved)result=mix(litBase*.48+vec3(.009,.014,.019),result,smoothstep(.014,.034,rim));
+    if(curved)result=mix(litBase*.48+vec3(.009,.014,.019),result,centre);
+    // Recessed lintel and a thin catchlight on the lower glazing bead.
+    float closeGlass=(1.-smoothstep(.045,.23,footprint.y))*centre;
+    float shade=smoothstep(.78,.985,1.-panelUV.y);
+    result*=1.-closeGlass*shade*.19;
+    result+=vec3(.078,.097,.108)*(1.-night*.86)*closeGlass*(1.-smoothstep(.027,.094,1.-panelUV.y));
     return result;
   }
 `
@@ -333,6 +337,13 @@ const paint=`
       if(id<51.||(id>=55.&&id<59.))printed+=ink*(.09+night*1.16);
       outgoingLight=printed;
     }
+  }else if(slot==-9.){
+    // Rain-stained roof membranes and the contact band under the parapet.
+    vec2 p=localPos.xz;
+    vec3 stone=texture2D(noiseMap,p*.72).rgb;
+    vec2 rim=min(panelUV,1.-panelUV);
+    float border=smoothstep(.0,.074,min(rim.x,rim.y));
+    outgoingLight*=(.69+.31*border)*(.86+.25*stone.g+.21*(stone.r-.5));
   }else if(slot==-8.){
     vec2 barkUV=vec2(localPos.x+localPos.z*1.34,localPos.y);
     float ridge=texture2D(noiseMap,barkUV*vec2(5.2,.46)).r;
@@ -351,27 +362,38 @@ const paint=`
     outgoingLight*=hue*(.5+blade+low.b*.22)*shadeAt(localPos);
   }else if(slot==13.||slot==14.||slot==25.){
     bool brick=slot==14.,roof=slot==25.;
-    vec2 tile=brick?masonry*vec2(5.,12.):roof?masonry*vec2(3.7,5.):localPos.xz*vec2(1.94,2.75);
-    tile.x+=mod(floor(tile.y),2.)*.5;
-    vec2 f=abs(fract(tile)-.5);
-    float variation=hash21(floor(tile));
-    float resolution=1.-smoothstep(.18,.94,pixel*(brick?8.:2.1));
-    float seam=smoothstep(.428,.501,max(f.x,f.y));
+    vec2 pavement=role>13.1?panelUV:localPos.xz;
+    vec2 tile=brick?masonry*vec2(5.,12.):roof?masonry*vec2(3.7,5.):pavement*vec2(1.94,2.75);
+    vec2 footprint=max(fwidth(tile),vec2(.001));
     vec3 grain=texture2D(noiseMap,tile*(brick?.074:.173)).rgb;
-    outgoingLight*=1.+resolution*((variation-.5)*.178-seam*.28+(grain.r-.5)*.184)+(grain.b-.5)*.142;
+    tile.x+=mod(floor(tile.y),2.)*.5;
+    vec2 uv=fract(tile);
+    vec2 f=min(uv,1.-uv);
+    float variation=hash21(floor(tile));
+    float resolution=1.-smoothstep(.23,.99,max(footprint.x,footprint.y));
+    vec2 halfGap=brick?vec2(.014,.035):vec2(.012,.017);
+    vec2 mortar=clamp((halfGap-f)/footprint+.5,0.,1.)*min(vec2(1.),2.*halfGap/footprint);
+    float seam=max(mortar.x,mortar.y);
+    vec2 bevel=1.-smoothstep(halfGap,halfGap*2.45+footprint,f);
+    float lip=dot(bevel*sign(uv-.5),vec2(.083,.057))*(1.-seam);
+    outgoingLight*=1.+resolution*((variation-.5)*.179-seam*.33+lip+(grain.r-.5)*.178)+(grain.b-.5)*.16;
     if(brick){
-      outgoingLight*=.74+.26*smoothstep(.13,2.1,localPos.y);
+      float course=fract((localPos.y-.16)/.86);
+      float overhang=1.-smoothstep(.0,.165,1.-course);
+      outgoingLight*=(.74+.26*smoothstep(.13,2.1,localPos.y))*(1.-.172*overhang*closeUp);
     }else if(!roof)outgoingLight*=shadeAt(localPos);
   }else if((slot>=15.&&slot<=17.)||slot==19.){
-    vec3 grain=texture2D(noiseMap,localPos.xz*1.19).rgb;
-    vec3 stain=texture2D(noiseMap,localPos.xz*.067).rgb;
+    vec2 road=localPos.xz;
+    vec3 stain=texture2D(noiseMap,mat2(.059,.032,-.032,.059)*road).rgb;
+    vec3 grain=texture2D(noiseMap,road*1.19+.27*stain.gb).rgb;
     float track=abs(fract(panelUV.x)-.5);
-    
-    float rubber=1.-smoothstep(.045,.176,abs(track-.225));
-    if(slot==19.)rubber=0.;
+    float rubber=(1.-smoothstep(.036,.154,abs(track-.225)))*(.81+.38*stain.b);
+    float grit=smoothstep(.37,.499,track);
+    if(slot==19.){rubber=0.;grit=0.;}
     float frost=pow(1.-clamp(dot(V,N),0.,1.),4.);
-    outgoingLight*=.87+(grain.r-.5)*.53+(stain.g-.5)*.32+(grain.b-.5)*.29-.134*rubber;
-    outgoingLight+=vec3(.055,.084,.106)*frost*(1.-night*.9);
+    float wear=(.58*(grain.r-.5)+.35*(grain.b-.5))*(1.+.36*grit);
+    outgoingLight*=.876+wear+(stain.g-.5)*.40+(stain.b-.5)*.15-.14*rubber+.064*grit;
+    outgoingLight+=vec3(.055,.084,.106)*frost*(.88+.27*rubber)*(1.-night*.9);
     outgoingLight*=shadeAt(localPos);
   }else if(slot==18.||slot==1.||slot==2.){
     vec3 R=reflect(-V,N);
@@ -382,6 +404,14 @@ const paint=`
     vec2 p=vec2(localPos.x+localPos.z,localPos.y+.5*localPos.z);
     vec3 grain=texture2D(noiseMap,p*(slot==20.?vec2(.47,5.6):vec2(.51))).rgb;
     outgoingLight*=.81+grain.g*.22+grain.b*.13+(grain.r-.5)*closeUp*.23;
+    if(role>24.1){
+      float u=panelUV.x*1.42;
+      float fw=max(.001,fwidth(u));
+      float gap=.5-abs(fract(u)-.5);
+      float joint=clamp((.006-gap)/fw+.5,0.,1.)*min(1.,.012/fw);
+      float bevel=1.-smoothstep(.001,.012,abs(panelUV.y));
+      outgoingLight*=1.+closeUp*(.13*bevel-.39*joint+.14*(hash21(vec2(floor(u),7.5))-.5));
+    }
   }else if(slot==29.){
     vec2 weave=texture2D(noiseMap,(masonry+vec2(localPos.z*.85,localPos.z*.07))*2.18).rg;
     outgoingLight*=.9+.14*weave.y+.083*(weave.x-.5);
@@ -410,7 +440,9 @@ const paint=`
     outgoingLight*=mix(vec3(.37,.47,.34),vec3(1.),tide)*(.58+weather.g*.64+weather.r*.12)*panel;
   }else if(slot==22.){
     vec2 dry=texture2D(noiseMap,localPos.xz*1.38).rb;
-    float wear=smoothstep(.51,.71,dry.y*.72+dry.x*.28);
+    vec2 dist=min(panelUV,1.-panelUV)/max(vec2(.001),fwidth(panelUV));
+    float fringe=1.-smoothstep(.18,1.9,min(dist.x,dist.y));
+    float wear=smoothstep(.51,.71,dry.y*.72+dry.x*.28+fringe*.092*closeUp);
     outgoingLight*=.96-.56*wear+.24*(dry.x-.5);
   }else if(slot==6.||slot==23.){
     vec3 R=reflect(-V,N);
@@ -454,7 +486,7 @@ export function surfaces(clock,lights,phone=false){
   const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   const sky=new Skyline(),sun={value:new T.Vector3(-.6,.7,-.4)}
   const {tex,detail}=makeAtlas()
-  const uniforms={seasonTime:clock,night:lights,sunRay:sun,details:{value:detail},cityAtlas:{value:tex},noiseMap:{value:surfaceNoise()},roofMap:{value:sky.texture}}
+  const uniforms={seasonTime:clock,night:lights,sunRay:sun,details:{value:detail},cityAtlas:{value:tex},noiseMap:{value:surfaceNoise()},roofMap:{value:sky.texture},groundShade:{value:sky.shade}}
   m.userData.streetSun=shadowUniforms()
   m.userData.nightField=nightField(phone)
   Object.assign(uniforms,m.userData.streetSun,m.userData.nightField.uniforms)
