@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="#开始玩"><img src="docs/brand/cityloom.webp" width="152" height="152" alt="城屿的滨海扭转塔、红拱桥和黄色小车"></a>
+  <a href="https://xiaozilee.github.io/Cityloom/"><img src="docs/brand/cityloom.webp" width="152" height="152" alt="城屿的滨海扭转塔、红拱桥和黄色小车，点图在线试玩"></a>
 </p>
 
 <h1 align="center">城屿 Cityloom</h1>
@@ -7,17 +7,18 @@
 <p align="center">从一条路开始，造一座能走进去的城</p>
 
 <p align="center">
-  <a href="https://github.com/XiaoziLee/Cityloom/archive/refs/heads/master.zip"><img src="docs/brand/download.svg" width="132" height="42" alt="下载 ZIP"></a>&nbsp;&nbsp;
-  <a href="#建造演示"><img src="docs/brand/demo.svg" width="132" height="42" alt="建造演示"></a>
+  <a href="https://xiaozilee.github.io/Cityloom/"><img src="docs/brand/play.svg" width="116" height="37" alt="在线试玩"></a>&nbsp;
+  <a href="https://github.com/XiaoziLee/Cityloom/archive/refs/heads/master.zip"><img src="docs/brand/download.svg" width="116" height="37" alt="下载 ZIP"></a>&nbsp;
+  <a href="#建造演示"><img src="docs/brand/demo.svg" width="116" height="37" alt="建造演示"></a>
 </p>
 
-<p align="center">解压后，用浏览器打开 <code>index.html</code></p>
+<p align="center">手机和电脑都能玩 · <a href="https://xiaozilee.github.io/Cityloom/city.html">打开云津市</a> · <a href="https://xiaozilee.github.io/Cityloom/street.html#lights-in">坐进夜间车队的副驾</a></p>
 
 <p align="center">
-  <a href="#开始玩">
+  <a href="https://xiaozilee.github.io/Cityloom/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/brand/harbor-night.jpg">
-      <img width="100%" src="docs/brand/harbor-day.jpg" alt="晴川港实机全景，红拱桥通向摩天轮与临海的高楼。点图查看怎么开始玩">
+      <img width="100%" src="docs/brand/harbor-day.jpg" alt="晴川港实机全景，红拱桥通向摩天轮与临海的高楼。点图进入晴川港">
     </picture>
   </a>
 </p>
@@ -32,15 +33,17 @@
 
 ## 开始玩
 
-[下载游戏 ZIP](https://github.com/XiaoziLee/Cityloom/archive/refs/heads/master.zip)，解压后选一个入口，用支持 WebGL 2 的浏览器打开。三个入口都能单独离线运行，无需安装 Node.js。
+[在线试玩](https://xiaozilee.github.io/Cityloom/)。手机上用浏览器打开，单指拖动平移，双指捏合缩放、旋转调整视角。画面卡顿时，点左上角的城市名，把画面质量切到「流畅」。
 
-| 打开文件 | 从这里出发 |
-| --- | --- |
-| `index.html` | **晴川港**　选中红拱桥，点「沿路穿行」，从桥拱间驶向摩天轮。 |
-| `云津市.html` | **云津市**　128 栋楼，26 条路，6 段桥。沿人行道走到桥头，再转进滨水街。 |
-| `街景观察.html` | **街景观察**　暂停、慢放，或在车内外切换视角。这里不会改动你的存档。 |
+也可以[下载游戏 ZIP](https://github.com/XiaoziLee/Cityloom/archive/refs/heads/master.zip)，解压后用支持 WebGL 2 的浏览器打开下表中的任一文件。三个入口都能单独离线运行，无需安装 Node.js。
 
-两个建造入口分别自动存档。换设备前，点左上角的城市名，先导出地图。手机也能操作，若系统只提供文件预览，可将单个 HTML 文件放到静态网站，用手机浏览器访问。
+| 在线入口 | 离线文件 | 从这里出发 |
+| --- | --- | --- |
+| [晴川港](https://xiaozilee.github.io/Cityloom/) | `index.html` | 选中红拱桥，点「沿路穿行」，从桥拱间驶向摩天轮。 |
+| [云津市](https://xiaozilee.github.io/Cityloom/city.html) | `云津市.html` | 128 栋楼，26 条路，6 段桥。沿人行道走到桥头，再转进滨水街。 |
+| [街景观察](https://xiaozilee.github.io/Cityloom/street.html) | `街景观察.html` | 暂停、慢放，或在车内外切换视角。这里不会改动你的存档。 |
+
+两个建造入口在当前浏览器中分别自动存档。换设备或从离线版转到网页版前，点左上角的城市名，先导出地图，再在新入口载入。
 
 ## 建造演示
 
@@ -150,7 +153,7 @@ npm test
 
 **Cityloom** is a coastal city builder made with AI and Three.js. Draw roads, reshape buildings and take the passenger seat in the traffic you created.
 
-[Download the ZIP](https://github.com/XiaoziLee/Cityloom/archive/refs/heads/master.zip), extract it and open `index.html` in a WebGL 2 browser. For a larger city, open `云津市.html`. Select a road and press **G** to walk or **J** to ride in a car. Press **Esc** to return to building. The interface is in Chinese.
+[Play in your browser](https://xiaozilee.github.io/Cityloom/), [explore Yunjin City](https://xiaozilee.github.io/Cityloom/city.html) or [ride through the city at night](https://xiaozilee.github.io/Cityloom/street.html#lights-in). To play offline, [download the ZIP](https://github.com/XiaoziLee/Cityloom/archive/refs/heads/master.zip), extract it and open `index.html` in a WebGL 2 browser. Select a road and press **G** to walk or **J** to ride in a car. Press **Esc** to return to building. The interface is in Chinese.
 
 ---
 

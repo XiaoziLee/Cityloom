@@ -100,6 +100,12 @@ v0.10 用 `node test/cab.mjs mask --phone --mask path gap overhead street` 重�
 | 初始全景 | 301,702 | 429,849 | 185 | 202 |
 | 近看街口 | 200,440 | 373,838 | 118 | 132 |
 
+## GitHub Pages
+
+[试玩主页](https://xiaozilee.github.io/Cityloom/) 从 `gh-pages` 分支的根目录发布。开发分支为 `master`。单独更新源码分支不会替换线上游戏。
+
+发布新版时，使用同一次构建并验证过的 `index.html`、`云津市.html`、`街景观察.html` 和 `THREE-LICENSE.txt` 更新发布分支。保留空文件 `.nojekyll`。另外将云津市和街景观察分别同内容保存为 [city.html](https://xiaozilee.github.io/Cityloom/city.html) 和 [street.html](https://xiaozilee.github.io/Cityloom/street.html)，便于在手机上分享链接。街景页的「去建造」指向同目录的 `云津市.html`。
+
 ## 本地开发
 
 使用 Node.js 24 或更高版本，在本项目目录内运行以下命令。

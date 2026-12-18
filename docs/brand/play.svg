@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="132" height="42" viewBox="0 0 132 42" role="img" aria-label="在线试玩">
+  <rect x=".5" y=".5" width="131" height="41" rx="12" fill="#11675e" stroke="#11675e"/>
+  <path d="M23 13.8q0-2 1.9-1l12.5 7.1q2 1.1 0 2.2l-12.5 7.1q-1.9 1-1.9-1z" fill="#ffda88"/>
+  <text x="78" y="26.5" text-anchor="middle" font-family="system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="650" letter-spacing=".6" fill="#fff">在线试玩</text>
+</svg>
