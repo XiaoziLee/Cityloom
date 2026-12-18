@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>街景前后对比 · 城屿 Cityloom</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark}
+body{margin:0;background:#102523;color:#fff9ef;font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+main{margin:clamp(13px,3vh,30px) auto;width:min(1008px,94vw,max(670px,(100svh - 314px)*1.6))}
+header,footer,section{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #ffffff26;padding:0 0 13px}
+h1{font-weight:600;font-size:clamp(21px,3vw,27px);margin:0}
+small{font-size:10px;letter-spacing:.16em;margin-left:8px;color:#d5b982}
+a{text-decoration:none;color:#bdf0cc}
+a:hover{text-decoration:underline}
+header a{font-size:14px;border-radius:18px;padding:6px 13px;background:#c0f2ce;color:#132f2b;font-weight:600}
+.switch{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.switch button{padding:4px 14px;border-radius:18px;font-size:14px}
+.switch button[aria-pressed=true]{background:#c0f2ce}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:10px 0 12px}
+button{font:inherit;padding:7px 6px;cursor:pointer;border:1px solid #ffffff16;color:inherit;background:#203e3a;border-radius:9px}
+button[aria-pressed=true]{color:#16302e;background:#ffe0ad}
+button:hover{border-color:#fbdaa3}
+figure{--split:34%;margin:0;aspect-ratio:8/5;position:relative;isolation:isolate;user-select:none;cursor:ew-resize;touch-action:pan-y;border-radius:12px;overflow:hidden;background:#1f3d39}
+figure:focus-within{outline:2px solid #bfedde;outline-offset:3px}
+img,input{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+input{margin:0;opacity:0}
+mark{position:absolute;top:12px;left:12px;color:white;background:#14201ee6;border-radius:6px;padding:4px 10px;font-size:12px}
+mark+mark{left:auto;right:12px}
+i{position:absolute;height:100%;width:2px;background:#fbf5e9;left:var(--split);transform:translateX(-50%);box-shadow:0 0 6px #0006}
+i::after{content:"↔";position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#fff6e7;color:#132f2b;font:25px/38px system-ui;text-align:center;width:38px;box-shadow:0 0 12px #0004}
+section{margin:12px 0 0}
+p{margin:0;color:#f8f2e3}
+section a{white-space:nowrap}
+footer{margin-top:9px;font-size:13px;color:#a5bfb7}
+@media(max-width:700px){
+ .switch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.switch button{padding:5px 1px;font-size:12px}main{width:94vw}nav{grid-template-columns:repeat(3,1fr);margin-top:12px}
+ body{font-size:14px}header a{font-size:12px;padding:6px 10px}
+ small{font-size:9px;margin-left:4px}
+ button{padding:8px 5px}
+ mark{top:7px;left:7px;font-size:11px;padding:2px 6px}mark+mark{right:7px}
+ section,footer{gap:6px}i::after{width:30px;font:20px/30px system-ui}
+}
+@media(max-width:350px){small{display:none}}
+</style>
+<main>
+<header><h1>街景对照 <small>CITYLOOM</small></h1><a href="../../街景观察.html#cab">看实时慢放 ↗</a></header>
+<div class="switch" role="group" aria-label="切换对比版本"><button>座舱 · v0.9</button><button>夜景 · v0.8</button><button>车流 · v0.7</button><button>路口 · v0.6</button></div>
+<nav aria-label="选一个街口"></nav>
+<figure>
+  <img id="current" alt=""><img id="old" alt="">
+  <mark>v0.8</mark><mark>v0.9</mark>
+  <i></i><input aria-label="旧版画面占比" type="range" min="0" max="100" value="34">
+</figure>
+<section><p aria-live="polite"></p><a id="map" href="../../云津市.html">打开云津市 ↗</a></section>
+<footer><span>左右拖动分隔线，或按方向键对比</span><span>两版均为同地图、同机位、同一时刻的游戏截图</span></footer>
+</main>
+<script>
+const cabs=[
+  ['wind','握方向盘','云津市','看方向盘上的手和安全带，再沿着镜子看后排与车外的桥面。','cab'],
+  ['profile','侧窗','云津市','从侧窗看驾驶员的脸、后方的头枕和搭在肩上的安全带。','cab'],
+  ['driver','夜班公交','云津市','看 32 路司机握住方向盘的位置，再看挡风玻璃后的扶手、隔板和刷卡机。','nightbus'],
+  ['sedan','面包店外','云津市','从深绿色轿车的前窗往里看，再比较后方红车里驾驶员的发型和衣服。','night'],
+  ['feet','过街光影','云津市','以斑马线为参照，看橙衣行人迈步时两脚之间的光线，再看后面的车窗。','night'],
+  ['spacing','双排等灯','云津市','沿着两列等灯的车往前看，留意前后车之间的光斑、后窗和侧窗。','lights']
+]
+const night=[
+  ['path','夜行','云津市','看面包店下方的人行道，再看灰绿色轿车前的斑马线。人群走过时，车灯被双腿挡住。','night'],
+  ['oncoming','桥头转弯','云津市','在红拱桥前看挡风玻璃内的驾驶员，再沿两盏车灯向下看路面反光。','arch'],
+  ['train','绿灯起步','云津市','比较右侧黄车后备厢的明暗，再看左边刚起步的银色轿车和脚下的沥青。','lights'],
+  ['shop','潮汐书店','云津市','看书店前的地砖、树干和行人的影子。进橱窗机位后，点右上角的「黄昏」切到夜景。','books'],
+  ['quaylight','河岸等灯','晴川港','看画面左上方的红灯、停车线前的轮毂和斑马线上的行人。'],
+  ['riverside','高处看车流','晴川港','沿河岸向下看十字口，比较右侧排队车辆的车尾，再看路灯下的人行道。']
+]
+const current=[
+  ['pass','斑马线','云津市','看蓝衣行人的脚和右侧的影子，注意影子落在白线和沥青上的深浅。','cross'],
+  ['wait','街角等灯','云津市','比较站立时的膝盖、背包和人行道上的影子。','cross'],
+  ['turn','右转','云津市','从车轮看到车身投在路面的轮廓，再看弧形路缘旁的暗部。','right'],
+  ['wheels','公交轮拱','云津市','看橙色车身与前轮之间的间隙，还有轮毂、雨刷和车窗。','bus'],
+  ['line','车队','云津市','从最近的黄车往前看，比较几辆车的尾灯、后窗和轮毂。','lights'],
+  ['red','夜间刹车','云津市','看双黄线旁的红光，再看后窗上的高位刹车灯。点右上角可慢放起步过程。','lights']
+]
+const previous=[
+  ['rush','海棠路','云津市','看左下角路缘如何接上两条人行道，再看车道内侧的转弯虚线。'],
+  ['joint','河岸十字口','晴川港','横向的两段路在这里相接。看左右两边的停车线、斑马线和转入支路的车。'],
+  ['bend','西侧斜岔','晴川港','左下方两条车道逐渐分开，沿着虚线看分流区的斜纹。'],
+  ['wharf','步行桥头','云津市','从左上方的木桥看向街口，注意对面支路的斑马线和转角。'],
+  ['bay','黄昏过街','晴川港','看迎面车道上方的横臂灯，再看对面人行灯的倒计时。'],
+  ['rushNight','夜间车流','云津市','从斑马线看向街对面，留意路缘、转弯导向线和行人的放行灯。']
+]
+const groups=[cabs,night,current,previous]
+let scenes=cabs
+const $=s=>document.querySelector(s),slider=$('input'),stage=$('figure'),nav=$('nav')
+function draw(){
+  const n=slider.valueAsNumber
+  stage.style.setProperty('--split',n+'%')
+  slider.setAttribute('aria-valuetext','旧版 '+n+'%，新版 '+(100-n)+'%')
+  const limit=100*92/stage.clientWidth
+  $('mark').hidden=n<limit
+  $('mark+mark').hidden=n>100-limit
+}
+function show(i){
+  const [key,label,city,note]=scenes[i]
+  $('#current').src=key+'.jpg'
+  $('#current').alt=city+' '+label+' 新版'
+  const set=groups.indexOf(scenes)
+  $('#old').src=key+'-v0'+(8-set)+'.jpg'
+  const entry=$('header a')
+  entry.href='../../街景观察.html#'+(scenes[i][4]||(set===1?'night':'rush'))
+  entry.textContent=scenes[i][4]?'看实时慢放 ↗':set===1?'看云津市夜景 ↗':'看一轮信号灯 ↗'
+  $('#old').alt=city+' '+label+' 旧版'
+  $('p').textContent=note
+  $('#map').href='../../'+(city==='云津市'?'云津市':'index')+'.html'
+  $('#map').textContent='打开'+city+' ↗'
+  Array.from(nav.children,(el,k)=>el.setAttribute('aria-pressed',String(i===k)))
+  draw()
+}
+function choose(list){
+  scenes=list
+  const set=groups.indexOf(list)
+  stage.style.aspectRatio=list===current?'5/3':'8/5'
+  $('mark').textContent='v0.'+(8-set)
+  $('mark+mark').textContent='v0.'+(9-set)
+  nav.replaceChildren()
+  for(const [i,scene] of scenes.entries()){
+    const el=document.createElement('button')
+    el.textContent=scene[1]
+    el.onclick=()=>{show(i);location.hash=scene[0]}
+    nav.append(el)
+  }
+  Array.from($('.switch').children,(el,j)=>{
+    el.setAttribute('aria-pressed',String(j===set))
+    el.onclick=()=>{location.hash=groups[j][0][0]}
+  })
+  show(Math.max(0,scenes.findIndex(s=>s[0]===location.hash.slice(1))))
+}
+function move(e){
+  const box=stage.getBoundingClientRect()
+  slider.value=Math.round(100*(e.clientX-box.left)/box.width)
+  draw()
+}
+stage.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  e.preventDefault()
+  stage.setPointerCapture(e.pointerId)
+  slider.focus({preventScroll:true})
+  move(e)
+}
+stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))move(e)}
+slider.oninput=draw
+addEventListener('resize',draw)
+function openHash(){
+  const key=location.hash.slice(1)
+  const list=groups.find(group=>group.some(s=>s[0]===key))||cabs
+  if(scenes!==list||!nav.childElementCount)choose(list)
+  else show(Math.max(0,list.findIndex(s=>s[0]===key)))
+}
+addEventListener("hashchange",openHash)
+openHash()
+</script>
+</html>

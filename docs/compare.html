@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#122e2e">
+<title>城屿 Cityloom · 晴川港新旧画面对比</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#122e2e;color:#f6f3e3;font:15px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{width:min(1230px,94vw,calc((100svh - 196px)*1.557));min-width:min(94vw,570px);margin:22px auto}
+header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1{font-size:clamp(18px,2.3vw,25px);margin:0;font-weight:620;letter-spacing:.02em}
+h1 span{font-size:12px;color:#e7b565;letter-spacing:.16em;text-transform:uppercase}
+nav{margin:14px 0;gap:5px}
+a{color:#ffcf7b;text-decoration:none}
+button{padding:7px 16px;color:#c0d3cf;background:#214040;border:1px solid #385654;font:inherit;cursor:pointer;border-radius:10px}
+button[aria-pressed=true]{background:#fef2cc;color:#17302e}
+button:hover{border-color:#f2e4bd}
+figure{--split:45%;margin:0;isolation:isolate;aspect-ratio:123/79;position:relative;border-radius:12px;overflow:hidden;user-select:none;touch-action:pan-y;cursor:ew-resize;background:#203d39}
+img{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+mark{position:absolute;top:12px;left:12px;border-radius:6px;background:#122724da;color:white;padding:4px 9px;font-size:13px;pointer-events:none}
+mark+mark{left:auto;right:12px}
+#bar{position:absolute;height:100%;width:2px;left:var(--split);transform:translateX(-50%);box-shadow:0 0 6px #0005;background:#fff9e9;pointer-events:none}
+#bar:after{content:"↔";position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);background:#fff9e9;line-height:36px;width:36px;text-align:center;font-size:22px;color:#133733;border-radius:50%;box-shadow:0 3px 15px #0004}
+input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;pointer-events:none}
+figure:focus-within{outline:2px solid #f5c968;outline-offset:4px}
+footer{margin-top:12px;color:#b3cbc6;font-size:14px}
+#cue{color:#f8ecd9}
+@media(max-width:600px){main{margin-top:14px}button{padding:6px 10px;font-size:14px}mark{font-size:11px;top:6px;left:6px;padding:2px 6px}mark+mark{left:auto;right:6px}footer{gap:5px}h1 span{display:none}}
+</style>
+<main>
+  <header><h1>城屿 <span>Cityloom</span> · 晴川港</h1><a href="../index.html">进入游戏 ↗</a></header>
+  <nav aria-label="对比位置"></nav>
+  <figure aria-label="同机位的两张游戏截图">
+    <img id="after" alt="">
+    <img id="before" alt="">
+    <mark>旧版 v0.2</mark><mark>新版 v0.3</mark>
+    <div id="bar"></div>
+    <input type="range" min="0" max="100" value="45" aria-label="旧版画面占比">
+  </figure>
+  <footer><span id="cue" aria-live="polite"></span><span>左右拖动画面或用方向键对比</span></footer>
+</main>
+<script>
+const shots=[
+ ['waterfront','河岸','看水中桥拱的倒影和对岸的树冠'],
+ ['street','街口','看花树、公交站和斑马线前的车辆'],
+ ['corner','橱窗','看花店的招牌、橱窗和楼上住户的窗帘'],
+ ['towers','楼群','看高层玻璃上的天空和邻楼倒影'],
+ ['panorama','全景','看屋顶花园、水色和远山的层次']
+]
+const stage=document.querySelector('figure'),nav=document.querySelector('nav')
+const range=document.querySelector('input'),tags=stage.querySelectorAll('mark')
+function draw(){
+  stage.style.setProperty('--split',range.value+'%')
+  const margin=100*(stage.clientWidth<480?80:102)/stage.clientWidth
+  tags[0].hidden=range.valueAsNumber<margin
+  tags[1].hidden=range.valueAsNumber>100-margin
+  range.setAttribute('aria-valuetext','旧版 '+range.value+'%，新版 '+(100-range.value)+'%')
+}
+function show(i){
+  const [base,name,description]=shots[i]
+  const before=document.querySelector('#before'),after=document.querySelector('#after')
+  before.src=base+'-v02.jpg';after.src=base+'.jpg'
+  before.alt=name+'旧版';after.alt=name+'新版'
+  document.querySelector('#cue').textContent=description
+  Array.from(nav.children,(b,k)=>b.setAttribute('aria-pressed',String(i===k)))
+  draw()
+}
+shots.forEach(([,name],i)=>{
+  const button=document.createElement('button')
+  button.textContent=name;button.onclick=()=>show(i);nav.append(button)
+})
+function setPosition(e){
+  const box=stage.getBoundingClientRect()
+  range.value=Math.round(100*(e.clientX-box.left)/box.width)
+  draw()
+}
+stage.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  e.preventDefault()
+  stage.setPointerCapture(e.pointerId)
+  range.focus({preventScroll:true})
+  setPosition(e)
+}
+stage.onpointermove=e=>{if(e.isPrimary&&stage.hasPointerCapture(e.pointerId))setPosition(e)}
+range.oninput=draw
+window.addEventListener('resize',draw)
+show(0)
+</script>
+</html>

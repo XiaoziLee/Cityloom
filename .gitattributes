@@ -1,0 +1,6 @@
+* text=auto
+
+# Standalone builds from build.mjs. Review changes in src/ by default.
+/index.html text eol=lf linguist-generated=true
+/云津市.html text eol=lf linguist-generated=true
+/街景观察.html text eol=lf linguist-generated=true

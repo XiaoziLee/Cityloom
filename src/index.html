@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#184943">
+  <title>城屿 Cityloom · 滨海造城</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="world" aria-label="三维城市，拖动空地平移，右键拖动环绕，滚轮缩放"></canvas>
+  <div id="intro"><div class="emblem"></div><b>城屿</b><span>CITYLOOM</span><div id="progress">正在铺设海岸线…</div></div>
+  <main id="hud">
+    <div class="head left">
+      <div class="plate brand">
+        <div class="emblem"></div>
+        <div class="wordmark"><b>城屿</b><small>CITYLOOM</small></div>
+        <i></i>
+        <button id="plans" title="地图与存档" aria-label="地图与存档" aria-expanded="false"><span id="cityName">晴川港</span><span data-icon="down"></span></button>
+      </div>
+      <div class="plate undo">
+        <button id="undo" data-icon="undo" title="撤销  Ctrl Z"></button>
+        <button id="redo" data-icon="redo" title="重做  Ctrl Shift Z"></button>
+      </div>
+      <div class="plate menu" id="fileMenu" hidden>
+        <div class="menuLabel">城市地图 <span id="saved">本机自动保存</span></div>
+        <button id="empty"><span data-icon="new"></span>从空地开始</button>
+        <button id="yunjin"><span data-icon="city"></span>打开大城 · 云津市</button>
+        <button id="sample"><span data-icon="city"></span>打开示例 · 晴川港</button>
+        <hr>
+        <button id="save"><span data-icon="save"></span>导出地图 <small>JSON</small></button>
+        <button id="open"><span data-icon="folder"></span>载入地图</button>
+        <button id="rename"><span data-icon="pencil"></span>重命名城市</button>
+        <hr>
+        <button id="help"><span data-icon="help"></span>操作指南 <small>?</small></button>
+      </div>
+    </div>
+    <div class="head right">
+      <div class="plate light">
+        <button id="time" aria-label="切换光照" title="切换晴昼、黄昏、夜景  L"><span data-icon="sun"></span><span id="day">晴昼</span></button>
+      </div>
+      <div class="plate capture">
+        <button id="photo" data-icon="camera" title="保存无界面照片  P"></button>
+        <i></i>
+        <button id="tour" title="环绕城市  F"><span data-icon="play"></span><span>漫游</span></button>
+      </div>
+      <button id="question" class="plate" data-icon="help" title="操作指南"></button>
+    </div>
+    <div class="rail" id="rail">
+      <button id="compass" class="plate" title="正北朝上">
+        <svg viewBox="0 0 48 48"><text x="24" y="11" text-anchor="middle">N</text><path fill="#ee6843" d="M24 13L31 27 24 24 17 27Z"/><path fill="#839c9c" d="M24 39L17 27 24 24 31 27Z"/></svg>
+      </button>
+      <div class="plate zoom">
+        <button id="plus" data-icon="plus" title="放大"></button>
+        <button id="minus" data-icon="minus" title="缩小"></button>
+      </div>
+      <button id="blueprint" class="plate" data-icon="blueprint" title="切换俯视规划  B" aria-pressed="false"></button>
+      <button id="home" class="plate" data-icon="frame" title="回到全景  H"></button>
+      <button id="orbit" class="plate" data-icon="orbit" title="切换左键旋转和平移"></button>
+    </div>
+    <section class="plate" id="inspector" hidden></section>
+    <div id="handles"></div>
+    <div id="bar">
+      <div id="hint"></div>
+      <div class="plate" id="choices" hidden></div>
+      <nav class="plate" id="tools" aria-label="造城工具"></nav>
+    </div>
+    <aside id="stat" class="plate"></aside>
+  </main>
+  <section id="walkPanel" class="plate" aria-label="沿街步行" hidden>
+    <div><b>街头漫步</b><span id="walkHint">拖动画面环顾 · 滑动进度条移动</span><button id="walkLight" title="切换时间">晴昼</button></div>
+    <div>
+      <button id="walkPlay">前进</button>
+      <input id="walkTrack" type="range" min="0" max="10000" step="1" aria-label="街道上的位置">
+      <button id="reverseWalk" title="沿原路返回">转身</button>
+      <button id="swapWalk" title="切换道路另一侧">换侧</button>
+    </div>
+  </section>
+  <section id="carPanel" aria-label="副驾视角" hidden>
+    <span id="carLabel">副驾</span>
+    <button id="carPlay" title="暂停或继续 · 空格">暂停</button>
+    <button id="carNext" title="换乘附近的车">换车</button>
+    <button id="carReset" title="看向前方">回正</button>
+    <button id="carLight" title="切换时间 · L">晴昼</button>
+    <span id="carHint" role="status">拖动环顾</span>
+  </section>
+  <div id="exitwrap" hidden><button id="exit" data-icon="close" class="plate" title="结束漫游 · Esc"></button></div>
+  <div id="toast" role="status" hidden></div>
+  <div id="measure" hidden></div>
+  <input type="file" accept=".json,application/json" id="loadfile" hidden>
+  <dialog id="modal"><form method="dialog">
+    <div class="dialogtop"><h2></h2><button value="cancel" data-icon="close" title="关闭"></button></div>
+    <div id="copy"></div><div class="dialogactions"><button value="cancel">取消</button><button class="primary" value="ok">确定</button></div>
+  </form></dialog>
+  <script type="module" src="main.js"></script>
+</body></html>

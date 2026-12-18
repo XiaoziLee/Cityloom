@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>云津市 · 建城记录与街景对比 ｜ 城屿 Cityloom</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#102927;color:#f7f2df;font:15px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{width:min(1116px,94vw,calc((100svh - 236px)*1.64));min-width:min(94vw,610px);margin:20px auto}
+header,nav,footer,.tabs,.switch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer,.tabs{justify-content:space-between}
+header{padding:0 0 15px;border-bottom:1px solid #ffffff28}
+h1{display:flex;align-items:baseline;gap:13px;font-size:clamp(23px,3vw,29px);line-height:1.25;margin:0;font-weight:640}
+small{color:#e9bf80;font-size:11px;letter-spacing:.14em}
+a{color:#ffce86;text-decoration:none}
+a:hover{text-decoration:underline}
+.tabs{margin:14px 0 12px}
+button{padding:7px 14px;color:#d0deda;background:#23433e;border:1px solid #34534d;font:inherit;cursor:pointer;border-radius:9px}
+button:hover{border-color:#f2e4bd}
+button[aria-pressed=true]{background:#fef0c9;color:#17302e}
+.switch{padding:3px;background:#071f1d;border-radius:11px;gap:3px}
+.switch button{background:transparent;border:none;font-weight:570}
+.switch button[aria-pressed=true]{background:#356f66;color:#fff}
+#stat,footer{color:#bad3c9;font-size:14px}
+figure{--split:38%;margin:0;isolation:isolate;aspect-ratio:1116/680;position:relative;border-radius:12px;overflow:hidden;user-select:none;touch-action:pan-y;cursor:ew-resize;background:#21433f}
+figure.build{aspect-ratio:1220/732;cursor:default}
+figure.build.hero{aspect-ratio:1116/680}
+figure.build :not(#after){display:none}
+img{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+mark{position:absolute;top:12px;left:12px;border-radius:6px;background:#122724da;color:white;padding:4px 9px;font-size:13px;pointer-events:none}
+mark+mark{left:auto;right:12px}
+#bar{position:absolute;height:100%;width:2px;left:var(--split);transform:translateX(-50%);box-shadow:0 0 6px #0005;background:#fff9e9;pointer-events:none}
+#bar:after{content:"↔";position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);background:#fff9e9;line-height:36px;width:36px;text-align:center;font-size:22px;color:#133733;border-radius:50%;box-shadow:0 3px 15px #0004}
+input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;pointer-events:none}
+figure:focus-within{outline:2px solid #f5c968;outline-offset:4px}
+nav{margin:0 0 13px;gap:6px}
+footer{margin-top:12px}
+#cue{color:#fff1db}
+aside{margin:12px 0 20px;color:#a3bfb5;font-size:13px}
+@media(max-width:640px){
+ main{margin-top:14px}button{padding:6px 10px;font-size:14px}
+ mark{font-size:11px;top:6px;left:6px;padding:2px 6px}
+ mark+mark{left:auto;right:6px}footer{gap:5px}#stat{font-size:12px}
+ nav{display:grid;grid-template-columns:repeat(3,1fr)}nav button{padding-inline:3px}
+ header{padding-bottom:12px}h1{gap:8px}small{font-size:10px}.tabs{margin:10px 0}
+}
+</style>
+<main>
+  <header><h1>云津市 <small>CITYLOOM</small></h1><a href="../../云津市.html">打开云津市 ↗</a></header>
+  <div class="tabs">
+    <div class="switch"><button id="compare">街景对比</button><button id="build">建城记录</button></div>
+    <span id="stat">128 栋楼 · 26 条路 · 6 段桥</span>
+  </div>
+  <nav aria-label="选择画面"></nav>
+  <figure>
+    <img id="after" alt="">
+    <img id="before" alt="">
+    <mark>原版 v0.3</mark><mark>新版 v0.4</mark>
+    <div id="bar"></div>
+    <input type="range" min="0" max="100" value="38" aria-label="旧版画面占比">
+  </figure>
+  <footer><span id="cue" aria-live="polite"></span><span id="hint"></span></footer>
+  <aside id="info"></aside>
+</main>
+<script>
+const shots=[
+ ['homes','面包店','看门口的玻璃门、脚垫和台阶，再看左侧橱窗里的面包'],
+ ['walk','滨水书店','沿着路缘看铺装和树池，再看书店的招牌与立式小黑板'],
+ ['bus','候车亭','透过侧面的玻璃看座椅、扶手和站牌'],
+ ['cars','十字路口','看两辆公交车的线路牌和车窗，再看车轮与地面的接触处'],
+ ['court','社区球场','看篮圈和篮网，再沿三分线找到边角的直线段'],
+ ['night','夜间大道','看近处的车灯和车牌，再抬头看高层窗内的灯光']
+]
+const steps=[
+ ['build-empty','空地','在地图菜单中清空城市，打开俯视规划'],
+ ['build-avenue','跨江大道','拖出长 164 格的第一条大道，选用斜拉桥'],
+ ['build-roads','主次路网','铺设 26 条道路，连通三片陆地和两岸的滨水步道'],
+ ['build-centre','城市中心','放置球场、摩天轮和公交站，在桥头布置首批 13 栋建筑'],
+ ['build-north','北区街坊','沿街扩建到 51 栋，保留球场和公园周边的空地'],
+ ['build-finish','两岸街区','沿两岸补齐住宅和商业街，加入树木与停车位，全城共有 323 个可编辑对象'],
+ ['town','黄昏全景','傍晚从南岸回望，红拱桥通向摩天轮和市中心的塔群']
+]
+const q=s=>document.querySelector(s),stage=q('figure'),nav=q('nav')
+const slider=q('input'),tags=document.querySelectorAll('mark')
+let building=false
+function draw(){
+  stage.style.setProperty('--split',slider.value+'%')
+  const margin=100*(stage.clientWidth<480?80:102)/stage.clientWidth
+  tags[0].hidden=slider.valueAsNumber<margin
+  tags[1].hidden=slider.valueAsNumber>100-margin
+  slider.setAttribute('aria-valuetext','旧版 '+slider.value+'%，新版 '+(100-slider.value)+'%')
+}
+function show(i){
+  const [base,name,description]=(building?steps:shots)[i]
+  stage.classList.toggle('hero',base==='town')
+  q('#after').src=base+'.jpg'
+  q('#after').alt=name+(building?'':'新版')
+  if(!building){q('#before').src=base+'-v03.jpg';q('#before').alt=name+'旧版'}
+  q('#cue').textContent=description
+  q('#hint').textContent=building?(i+1)+' / '+steps.length:'左右拖动画面或用方向键对比'
+  Array.from(nav.children,(b,k)=>b.setAttribute('aria-pressed',String(i===k)))
+  draw()
+}
+function mode(build){
+  building=build
+  stage.classList.toggle('build',build)
+  slider.disabled=build
+  q('#compare').setAttribute('aria-pressed',String(!build))
+  q('#build').setAttribute('aria-pressed',String(build))
+  q('#info').textContent=build?'前六张是实际建城时的游戏截图。第一条大道用鼠标拖出，后续街区由脚本调用编辑器的建造规则分批落地。最后一张是新版全景。':'两版截图载入同一份云津市地图，使用相同的镜头和光照档位。进入游戏后，点选道路，再点「街头漫步」就能从路边看城。'
+  nav.replaceChildren()
+  const items=build?steps:shots
+  items.forEach(([,name],i)=>{
+    const button=document.createElement('button')
+    button.textContent=name
+    button.onclick=()=>show(i)
+    nav.append(button)
+  })
+  show(0)
+}
+q('#compare').onclick=()=>mode(false)
+q('#build').onclick=()=>mode(true)
+function position(e){
+  const box=stage.getBoundingClientRect()
+  slider.value=Math.round(100*(e.clientX-box.left)/box.width)
+  draw()
+}
+stage.onpointerdown=e=>{
+  if(building||!e.isPrimary||e.button!==0)return
+  e.preventDefault()
+  stage.setPointerCapture(e.pointerId)
+  slider.focus({preventScroll:true})
+  position(e)
+}
+stage.onpointermove=e=>{if(e.isPrimary&&stage.hasPointerCapture(e.pointerId))position(e)}
+slider.oninput=draw
+window.addEventListener('resize',draw)
+mode(location.hash==='#build')
+</script>
+</html>
