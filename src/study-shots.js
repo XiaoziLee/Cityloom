@@ -1,7 +1,7 @@
 export const scenes=[
   {key:'right',label:'右转',caption:'看银灰色旅行车的转向灯、前轮和出弯方向',start:13.31,duration:3.04,speed:.5,car:30,passenger:30},
   {key:'left',label:'左转',caption:'看深绿轿车从内侧车道转进书店前的街道',start:9.06,duration:3.95,speed:.5,car:44,passenger:44},
-  {key:'rush',label:'高峰',caption:'看海棠路的行人倒计时、转弯车和下一轮放行',start:41.7,duration:18,speed:1},
+  {key:'rush',label:'高峰',caption:'看路口的行人倒计时、转弯车和下一轮放行',start:41.7,duration:18,speed:1},
   {key:'cross',label:'过街',caption:'看面包店前的行人等灯，再看脚步和影子一起穿过斑马线',start:53.22,duration:7.34,speed:.5},
   {key:'lights',passenger:106,label:'车灯',caption:'看双黄线旁的车队，起步时后窗刹车灯熄灭，车后红光变淡',start:52.8,duration:7.44,speed:.5,light:2},
   {key:'night',label:'夜行',caption:'看面包店前的斑马线，行人走过车灯时，脚边的光影也在动',start:55.06,duration:4.66,speed:.5,light:2},

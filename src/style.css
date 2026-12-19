@@ -26,6 +26,11 @@ canvas#world{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
 .menu{position:absolute;top:64px;left:0;display:flex;flex-direction:column;align-items:stretch;min-width:238px;padding:10px;z-index:12}
 .menu button{padding:0 10px;justify-content:flex-start;gap:11px;font-size:14px;font-weight:530}.menuLabel{padding:7px 10px 8px;font-size:12px;color:#52736d;display:flex;justify-content:space-between}
 hr{margin:6px;border:0;border-top:1px solid var(--line)}
+#workspace{background:#e4ece6;color:var(--jade);font-size:12px;border:0;border-radius:7px;padding:3px;max-width:111px}
+.menu>.menuLabel{align-items:center}
+.menu .otherMaps{display:flex;align-items:center;gap:4px;padding:0 5px}
+.menu .otherMaps button{flex:1;justify-content:center;font-size:13px;height:33px;background:#e8f0eb}
+.menu .otherMaps button:hover{background:#cfe5dc}
 .menu small{margin-left:auto;opacity:.65}
 .menu{max-height:calc(100dvh - 98px);overflow-y:auto}
 .quality{padding:0 4px 3px}

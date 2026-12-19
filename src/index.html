@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#184943">
+  <meta name="application-name" content="城屿 Cityloom">
+  <meta name="description" content="在浏览器里改造 464 栋楼、8 座桥的滨水城市，或从一片空地开始。铺路、建楼、漫步街头，手机和电脑都能玩。">
   <title>城屿 Cityloom · 滨海造城</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -16,17 +18,25 @@
         <div class="emblem"></div>
         <div class="wordmark"><b>城屿</b><small>CITYLOOM</small></div>
         <i></i>
-        <button id="plans" title="地图与存档" aria-label="地图与存档" aria-expanded="false"><span id="cityName">晴川港</span><span data-icon="down"></span></button>
+        <button id="plans" title="地图与存档" aria-label="地图与存档" aria-expanded="false"><span id="cityName">我的城市</span><span data-icon="down"></span></button>
       </div>
       <div class="plate undo">
         <button id="undo" data-icon="undo" title="撤销  Ctrl Z"></button>
         <button id="redo" data-icon="redo" title="重做  Ctrl Shift Z"></button>
       </div>
       <div class="plate menu" id="fileMenu" hidden>
-        <div class="menuLabel">城市地图 <span id="saved">本机自动保存</span></div>
+        <div class="menuLabel"><span id="workspaceLabel">城市地图</span>
+          <select id="workspace" aria-label="切换本机存档" hidden>
+            <option value="city">新版存档</option>
+            <option value="classic">旧版首页存档</option>
+            <option value="district">旧版大城存档</option>
+          </select><span id="saved">本机自动保存</span></div>
         <button id="empty"><span data-icon="new"></span>从空地开始</button>
-        <button id="yunjin"><span data-icon="city"></span>打开大城 · 云津市</button>
-        <button id="sample"><span data-icon="city"></span>打开示例 · 晴川港</button>
+        <button id="metropolis"><span data-icon="city"></span>完整城市 <small>464 栋楼</small></button>
+        <div class="otherMaps">
+          <button id="sample">小城示例</button>
+          <button id="yunjin">街区示例</button>
+        </div>
         <hr>
         <button id="save"><span data-icon="save"></span>导出地图 <small>JSON</small></button>
         <button id="open"><span data-icon="folder"></span>载入地图</button>

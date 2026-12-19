@@ -1,9 +1,9 @@
-import {chromium} from 'playwright'
+import {launchBrowser} from './browser.mjs'
 import {mkdir} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
 await mkdir('.test',{recursive:true})
-const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
+const browser=await launchBrowser()
 try{
   const errors=[]
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2})

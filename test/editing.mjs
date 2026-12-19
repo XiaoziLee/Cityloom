@@ -1,8 +1,8 @@
-import {chromium} from 'playwright'
+import {launchBrowser} from './browser.mjs'
 import {mkdir} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 await mkdir('.test',{recursive:true})
-const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
+const browser=await launchBrowser()
 const errors=[]
 async function test(mobile){
   const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:854},isMobile:mobile,hasTouch:mobile})
@@ -19,7 +19,7 @@ async function test(mobile){
   page.on('pageerror',e=>{console.error(e);errors.push(e.message)})
   page.on('console',m=>{if(m.type()==='error'){console.error(m.text());errors.push(m.text())}})
   page.on('request',r=>{if(!r.url().startsWith('file:'))errors.push('外部请求 '+r.url().slice(0,90))})
-  await page.goto(new URL('../index.html?check',import.meta.url).href)
+  await page.goto(new URL('../index.html?map=classic&check',import.meta.url).href)
   await page.waitForFunction(()=>window.city)
   await click('[data-tool=build]')
   await shoot('palette')

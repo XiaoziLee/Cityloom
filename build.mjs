@@ -19,10 +19,13 @@ async function offline(template,entry){
     .replace('</html>',notice)
 }
 const template=(await read('src/index.html')).replace('<link rel="stylesheet" href="style.css">','<style>'+await read('src/style.css')+thumbnailCSS()+'</style>')
-const html=await offline(template,'main.js')
+const version=JSON.parse(await read('package.json')).version
+const release=markup=>markup.replace('</head>','<meta name="version" content="'+version+'">\n</head>')
+const html=await offline(release(template),'main.js')
+const night=html.replace('<body>','<body data-city="night">').replace('滨海造城</title>','城市夜景</title>')
 const city=html.replace('<body>','<body data-city="yunjin">').replace('城屿 Cityloom · 滨海造城','城屿 Cityloom · 云津市').replace('正在铺设海岸线…','正在载入云津市…')
-const study=await offline(await read('src/study.html'),'study.js')
-for(const [name,content] of [['index.html',html],['云津市.html',city],['街景观察.html',study]]){
+const study=await offline(release(await read('src/study.html')),'study.js')
+for(const [name,content] of [['index.html',html],['city.html',night],['云津市.html',city],['街景观察.html',study]]){
   await writeFile(resolve(dir,name),content)
   console.log('城屿 · '+name+'  '+Math.ceil(Buffer.byteLength(content)/1024)+' KiB')
 }

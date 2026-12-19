@@ -104,7 +104,9 @@ v0.10 用 `node test/cab.mjs mask --phone --mask path gap overhead street` 重�
 
 [试玩主页](https://xiaozilee.github.io/Cityloom/) 从 `gh-pages` 分支的根目录发布。开发分支为 `master`。单独更新源码分支不会替换线上游戏。
 
-发布新版时，使用同一次构建并验证过的 `index.html`、`云津市.html`、`街景观察.html` 和 `THREE-LICENSE.txt` 更新发布分支。保留空文件 `.nojekyll`。另外将云津市和街景观察分别同内容保存为 [city.html](https://xiaozilee.github.io/Cityloom/city.html) 和 [street.html](https://xiaozilee.github.io/Cityloom/street.html)，便于在手机上分享链接。街景页的「去建造」指向同目录的 `云津市.html`。
+自 v0.12 起，`index.html` 默认打开 [完整城市](../maps/city.json)。[夜景入口](https://xiaozilee.github.io/Cityloom/city.html) 每次从夜晚开始，和首页共用新版地图存档，但单独保存相机。旧版首页存档和大城存档各自保留，选择框在有旧进度时出现。`?map=classic` 和 `?map=district` 可直接进入这两个旧存档。离线文件之间的本地存储是否互通取决于浏览器。
+
+使用同一次构建得到的 `index.html`、`city.html`、`云津市.html`、`街景观察.html` 和 `THREE-LICENSE.txt` 更新发布分支，同时保留 `.nojekyll` 和 `maps/city.json`。将街景观察的同一份文件发布到 [street.html](https://xiaozilee.github.io/Cityloom/street.html)。街景观察沿用原来的 14 个固定机位，「去建造」回到新版首页。
 
 ## 本地开发
 
@@ -117,12 +119,13 @@ npm run build
 npm test
 ```
 
-修改 `src/` 后，运行 `npm run build` 重新生成三个离线单文件 `index.html`、`云津市.html` 和 `街景观察.html`。构建时会用游戏中的三维模型重新绘制工具栏缩略图。浏览器检查使用 Playwright 自带的后台 Chromium。
+修改 `src/` 后，运行 `npm run build` 重新生成四个离线单文件 `index.html`、`city.html`、`云津市.html` 和 `街景观察.html`。构建时会用游戏中的三维模型重新绘制工具栏缩略图。浏览器检查使用 Playwright 自带的后台 Chromium。
 
 ```sh
 npx playwright install --only-shell chromium
 npm run check
 npm run check:city
+node test/release.mjs
 npm run check:quality
 npm run check:traffic
 node test/study.mjs
@@ -146,6 +149,8 @@ npm run profile
 ```
 
 `npm run check` 依次运行逻辑测试、构建、桌面与移动视口操作、俯视编辑和沿路穿行检查。`test/live.mjs` 在普通离线入口检查动态画面、漫游和刷新后的光照恢复。`test/compare.mjs` 检查五组截图、离线链接与触控、鼠标和键盘操作。`npm run profile` 在示例地图上测量编辑计算耗时和渲染调用，结果写入 `.test/`。编辑耗时不包含 GPU 绘制时间。
+
+`node test/release.mjs` 离线检查新版的日夜入口、存档切换、编辑和恢复初始布局。加 `--art` 参数可同时生成 README 的两张日夜全景图。
 
 云津市的检查可以单独运行。`npm run check:city` 测试桌面与手机视口下的选路、步行、拖动、视角恢复及独立存档。`node test/city-live.mjs` 从普通离线入口走上红桥。`node test/compare.mjs city` 检查云津市的建城截图和对比页。
 
@@ -193,5 +198,6 @@ npm run profile
 | `src/study.html`、`src/study.js`、`src/study-shots.js` | 只读街景、跟随视角与慢放控制 |
 | `src/textures.js`、`src/street-print.js`、`src/materials.js`、`src/skyline.js` | 程序纹理、立面反射、材质和风动 |
 | `src/world.js`、`src/bay.js`、`src/lighting.js`、`src/view.js`、`src/ride.js`、`src/walk.js` | 海岸、植被、昼夜光照、水面、拾取与镜头 |
+| `src/city.js`、`maps/city.json` | 新版地图、分开的存档空间和横竖屏开场机位 |
 | `src/main.js`、`src/ui.js`、`src/icons.js`、`src/style.css` | 输入、工具栏、编辑面板和界面 |
 | `thumbnails.mjs`、`build.mjs`、`vite.config.js` | 缩略图渲染、离线打包与开发预览 |

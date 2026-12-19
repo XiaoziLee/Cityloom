@@ -1,8 +1,8 @@
-import {chromium} from 'playwright'
+import {launchBrowser} from './browser.mjs'
 import {mkdir} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 await mkdir('.test',{recursive:true})
-const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
+const browser=await launchBrowser()
 try{
   const sizes=process.argv.includes('desktop')?[false]:process.argv.includes('phone')?[true]:[false,true]
   for(const phone of sizes){
@@ -18,7 +18,7 @@ try{
     const click=key=>phone?page.tap(key):page.click(key)
     const time=()=>page.inputValue('#seek')
     assert.equal(await page.locator('#play').textContent(),'播放')
-    assert.equal(await page.locator('header a').getAttribute('href'),'云津市.html')
+    assert.equal(await page.locator('header a').getAttribute('href'),'index.html')
     assert.equal(await page.locator('nav button').count(),14)
     assert.equal(await page.getAttribute('[data-scene="rush"]','aria-pressed'),'true')
     const [r,g,b,a=1]=await page.locator('#mood').evaluate(el=>

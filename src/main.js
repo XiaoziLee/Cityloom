@@ -1,5 +1,5 @@
 import {passengerView,chooseCar} from './passenger.js'
-import districtPlan from '../maps/云津市.json'
+import {maps,activeMap,landmarkView} from './city.js'
 import {beginWalk,stepWalk,frameWalk} from './walk.js'
 import {itinerary,frameRide} from './ride.js'
 import {World,model,mood} from './view.js'
@@ -17,15 +17,29 @@ try{w=new World(canvas)}catch(err){
   $('progress').textContent='请用支持 WebGL 2 的浏览器，并开启硬件加速。'
   throw err
 }
-const yunjin=()=>parsePlan(districtPlan)
-const standalone=document.body.dataset.city==='yunjin'
-const db=standalone?new Session(storage,yunjin,'cityloom.plan.yunjin.v1'):new Session(storage)
+const query=new URLSearchParams(location.search)
+const workspace=activeMap(query.get('map'),document.body.dataset.city)
+const night=document.body.dataset.city==='night'&&workspace==='city'
+const slot=maps[workspace]
+const db=new Session(storage,slot.load,slot.plan)
+const picker=$('workspace')
+picker.value=workspace
+try{
+  if(workspace!=='city'||storage?.getItem(maps.classic.plan)||storage?.getItem(maps.district.plan)){
+    picker.hidden=false;$('workspaceLabel').hidden=true
+  }
+}catch{}
+picker.onchange=()=>{
+  const url=new URL(location.href)
+  url.searchParams.set('map',picker.value)
+  location.assign(url)
+}
 let pickedRoad=null
 let tool='select',kind=null,selected=null,copy=null,orbit=false,space=false,pointer=null,pinch=null,flight=false
 let ghost=null,invalid='',previewRow=[],params={},hover=null,active=new Map(),cacheTool={}
 let update=true,t=0,exitTimer,now=performance.now(),lastRender=0
 const manual=new URLSearchParams(location.search).has('check')
-const cameraKey=standalone?'cityloom.view.yunjin.v1':'cityloom.view.v1'
+const cameraKey=night?'cityloom.view.night.v1':slot.view
 let cameraTimer
 function storeView(){
   if(manual||flight||w.flat)return
@@ -453,15 +467,14 @@ $('fileMenu').addEventListener('click',e=>{
 function fitScene(){
   planView(false)
   w.home(!db.list.length)
-  if(!db.list.length||db.plan.name==='晴川港')return
-  if(db.plan.name==='云津市'&&db.list.length===districtPlan.objects.length&&db.object(1)?.u===92){
-    const portrait=w.cam.aspect<.88
-    w.target.set(portrait?4:-3,6,portrait?1:-2)
-    w.yaw=portrait?.32:-.51
-    w.radius=portrait?141:125
-    w.pitch=portrait?.57:.455;w.camera();w.updateSun()
+  const view=landmarkView(db,w.cam.aspect<.88)
+  if(view){
+    w.target.fromArray(view.target)
+    w.yaw=view.yaw;w.radius=view.radius;w.pitch=view.pitch
+    w.camera();w.updateSun()
     return
   }
+  if(!db.list.length||db.plan.name==='晴川港')return
   let x1=Infinity,z1=Infinity,x2=-Infinity,z2=-Infinity,h=0
   for(const o of db.list){
     const corners=isRoad(o)?path(o,3):[{x:o.x-o.w/2,z:o.z-o.d/2},{x:o.x+o.w/2,z:o.z+o.d/2}]
@@ -486,7 +499,8 @@ function replace(plan){
 }
 $('empty').onclick=()=>replace(empty())
 $('sample').onclick=()=>replace(harbor())
-$('yunjin').onclick=()=>replace(yunjin())
+$('metropolis').onclick=()=>replace(maps.city.load())
+$('yunjin').onclick=()=>replace(maps.district.load())
 $('rename').onclick=()=>{
   dialog('重命名城市','<input placeholder="我的城市" aria-label="城市名" maxlength="16" id="cityInput">','保存',()=>{
     const name=$('cityInput').value.trim()
@@ -758,8 +772,9 @@ function loop(ms){
   requestAnimationFrame(loop)
 }
 w.sync(db.list)
-if(standalone)fitScene()
+fitScene()
 restoreView()
+if(night){w.lighting(2);lightLabel(2)}
 refresh()
 w.draw(t,true)
 update=false;lastRender=performance.now()

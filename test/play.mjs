@@ -1,8 +1,8 @@
-import {chromium} from 'playwright'
+import {launchBrowser} from './browser.mjs'
 import {mkdir,readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 await mkdir('.test',{recursive:true})
-const b=await chromium.launch({args:['--enable-unsafe-swiftshader']})
+const b=await launchBrowser()
 const errors=[]
 async function open(phone=false){
   const p=await b.newPage({viewport:phone?{width:390,height:844}:{width:1072,height:752},isMobile:phone,hasTouch:phone})
@@ -36,10 +36,12 @@ async function clear(p,phone=false){
 try{
   const p=await open()
   console.log('已加载示例', (await list(p)).length)
-  const view=await at(p,7.25,3.5,5.5)
+  const tower=(await list(p)).find(o=>o.id===7)
+  assert.equal(tower.kind,'round')
+  const view=await at(p,tower.x,tower.z,12)
   await p.mouse.click(view.x,view.y)
   await shot(p,'inspector')
-  assert(await selected(p),'选中楼房')
+  assert.equal((await selected(p))?.id,tower.id,'点中红桥旁的环形塔')
   await clear(p)
   await p.click('[data-tool=road]')
   await drag(p,await at(p,-21,-5),await at(p,21,-5))

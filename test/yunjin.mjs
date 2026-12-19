@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright'
+import {launchBrowser} from './browser.mjs'
 import { mkdir,readFile } from 'node:fs/promises'
 const plan=JSON.parse(await readFile('maps/云津市.json','utf8'))
 await mkdir('.test',{recursive:true})
-const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
+const browser=await launchBrowser()
 const errors=[]
 async function run(phone){
   const p=await browser.newPage({viewport:phone?{width:390,height:844}:{width:1140,height:704},isMobile:phone,hasTouch:phone})
@@ -81,7 +81,7 @@ async function run(phone){
     await p.reload()
     await p.waitForFunction(()=>window.city?.db.plan.name==='独立城市')
     assert(await p.evaluate(()=>!localStorage.getItem('cityloom.plan.v1')&&JSON.parse(localStorage.getItem('cityloom.plan.yunjin.v1')).name==='独立城市'))
-    await p.goto(new URL('../index.html?check',import.meta.url).href)
+    await p.goto(new URL('../index.html?map=classic&check',import.meta.url).href)
     await p.waitForFunction(()=>!!window.city)
     assert.equal(await p.evaluate(()=>city.db.plan.name),'晴川港')
     await click('#plans');await click('#yunjin');await click('#modal .primary')
