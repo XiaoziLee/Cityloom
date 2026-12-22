@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="132" height="42" viewBox="0 0 132 42" role="img" aria-label="Get ZIP">
+  <rect x=".5" y=".5" width="131" height="41" rx="12" fill="#114573" stroke="#114573"/>
+  <path d="M30 12v12m-5-5 5 5 5-5m-13 5v3q0 2 2 2h12q2 0 2-2v-3" fill="none" stroke="#8af0fa" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+  <text x="78" y="26.5" text-anchor="middle" font-family="system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="650" letter-spacing=".1" fill="#fff">Get ZIP</text>
+</svg>

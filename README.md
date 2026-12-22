@@ -1,18 +1,38 @@
+<p align="center"><strong>简体中文</strong> · <a name="english" href="README.en.md">English</a></p>
+
 <p align="center">
-  <a href="https://xiaozilee.github.io/Cityloom/"><img src="docs/brand/cityloom.webp" width="152" height="152" alt="城屿的滨海扭转塔、红拱桥和黄色小车，点图在线试玩"></a>
+  <a href="https://xiaozilee.github.io/Cityloom/"><img src="docs/brand/cityloom.webp" width="132" height="132" alt="城屿的滨海扭转塔、红拱桥和黄色小车，点图在线试玩"></a>
 </p>
 
 <h1 align="center">城屿 Cityloom</h1>
 
-<p align="center">从一条路起步，或接手一座有 464 栋楼、8 座桥的城市</p>
-
 <p align="center">
-  <a href="https://xiaozilee.github.io/Cityloom/"><img src="docs/brand/play.svg" width="116" height="37" alt="在线试玩"></a>&nbsp;
-  <a href="https://github.com/XiaoziLee/Cityloom/archive/refs/heads/master.zip"><img src="docs/brand/download.svg" width="116" height="37" alt="下载 ZIP"></a>&nbsp;
-  <a href="#建造演示"><img src="docs/brand/demo.svg" width="116" height="37" alt="建造演示"></a>
+  <img src="docs/badges/three.svg" alt="Three.js r187">
+  <img src="docs/badges/webgl.svg" alt="WebGL 2">
 </p>
 
-<p align="center">手机和电脑都能玩 · <a href="https://xiaozilee.github.io/Cityloom/city.html">点亮全城夜景</a> · <a href="https://xiaozilee.github.io/Cityloom/street.html#lights-in">坐进夜间车队的副驾</a></p>
+<p align="center">
+  <img src="docs/badges/javascript.svg" alt="JavaScript">
+  <img src="docs/badges/html.svg" alt="HTML5">
+  <img src="docs/badges/css.svg" alt="CSS">
+  <img src="docs/badges/pages.svg" alt="GitHub Pages">
+</p>
+
+<p align="center">
+  <img src="docs/badges/node.svg" alt="Node.js 24+">
+  <img src="docs/badges/vite.svg" alt="Vite 8.4">
+  <img src="docs/badges/playwright.svg" alt="Playwright 1.65">
+</p>
+
+<p align="center">从一条路到 464 栋楼、8 座桥</p>
+
+<p align="center">
+  <a href="https://xiaozilee.github.io/Cityloom/"><img src="docs/brand/play.svg" width="104" height="33" alt="在线试玩"></a>
+  <a href="https://github.com/XiaoziLee/Cityloom/archive/refs/heads/master.zip"><img src="docs/brand/download.svg" width="104" height="33" alt="下载 ZIP"></a>
+  <a href="#建造演示"><img src="docs/brand/demo.svg" width="104" height="33" alt="建造演示"></a>
+</p>
+
+<p align="center">手机和电脑都能玩 · <a href="https://xiaozilee.github.io/Cityloom/city.html">城市夜景</a> · <a href="https://xiaozilee.github.io/Cityloom/street.html#lights-in">坐进副驾</a></p>
 
 <p align="center">
   <a href="https://xiaozilee.github.io/Cityloom/">
@@ -24,7 +44,7 @@
 </p>
 
 <p align="center">
-  <a href="#开始玩">开始玩</a> · <a href="#坐进副驾">乘车</a> · <a href="docs/streets.md">街景</a> · <a href="#本地开发">开发</a> · <a href="#english">English</a>
+  <a href="#开始玩">开始玩</a> · <a href="#坐进副驾">乘车</a> · <a href="docs/streets.md">街景</a> · <a href="#本地开发">开发</a>
 </p>
 
 拉一条路穿过河湾，桥就架好了。把临街的公寓拉高几层，给屋顶种上树。等到天黑，坐进一辆路过的小汽车，看刚盖的楼从车窗外掠过。
@@ -139,7 +159,9 @@
 
 ## 本地开发
 
-在仓库根目录使用 Node.js 24 或更高版本。构建会重新生成首页、夜景、街景观察和兼容旧版的建造入口。
+[Three.js 场景](src/view.js) 通过 WebGL 2 渲染城市。[车灯着色器](src/lighting.js) 根据车辆的位置、朝向和遮挡计算路面的明暗。[构建脚本](build.mjs) 用 Vite 把 JavaScript、样式和地图打包到各自的 HTML 文件中。
+
+在仓库根目录使用 Node.js 24 或更高版本和 npm。构建会重新生成首页、夜景、街景观察和兼容旧版的建造入口。
 
 ```sh
 npm ci
@@ -147,15 +169,11 @@ npm run build
 npm test
 ```
 
-用 `npm run dev` 启动开发预览。v0.12 支持道路建造、楼体塑形、街道交通和自由取景，尚未实现城市经营或全城目的地寻路。
+用 `npm run dev` 启动开发预览。安装 Playwright 的 Chromium 后，可运行 `node test/release.mjs` 检查电脑和手机视口下的日夜入口、楼层编辑和存档切换。
+
+v0.12 支持道路建造、楼体塑形、街道交通和自由取景，尚未实现城市经营或全城目的地寻路。
 
 [模拟与限制](docs/development.md#模拟范围) · [手机渲染实测](docs/development.md#手机上怎样控制画面开销) · [测试命令](docs/development.md#本地开发) · [源码导览](docs/development.md#源码导览) · [Three.js 许可](THREE-LICENSE.txt)
-
-## English
-
-**Cityloom** is a coastal city builder made with AI and Three.js. Draw roads, reshape buildings and take the passenger seat in the traffic you created. The playable map from the video has 464 buildings, 37 roads and eight bridges.
-
-[Play in your browser](https://xiaozilee.github.io/Cityloom/), [visit the city at night](https://xiaozilee.github.io/Cityloom/city.html) or [ride through the city at night](https://xiaozilee.github.io/Cityloom/street.html#lights-in). To play offline, [download the ZIP](https://github.com/XiaoziLee/Cityloom/archive/refs/heads/master.zip), extract it and open `index.html` in a WebGL 2 browser. Select a road and press **G** to walk or **J** to ride in a car. Press **Esc** to return to building. The interface is in Chinese.
 
 ---
 
